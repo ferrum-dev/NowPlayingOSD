@@ -48,3 +48,6 @@ First version of the project (from the `now_playing_osd.py` draft).
 - Writing to RTSS without checking `dwBusy` could overlap with rendering.
 - Only part of the OSD entry was released on exit.
 - `tasklist` replaced with `CreateToolhelp32Snapshot` (faster, no child processes).
+
+[Unreleased]: https://github.com/ferrum-dev/NowPlayingOSD/compare/v0.1.0...HEAD
+[0.1.0]: https://github.com/ferrum-dev/NowPlayingOSD/releases/tag/v0.1.0

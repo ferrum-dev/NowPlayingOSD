@@ -1,5 +1,7 @@
 # Now Playing OSD
 
+[![CI](https://github.com/ferrum-dev/NowPlayingOSD/actions/workflows/ci.yml/badge.svg)](https://github.com/ferrum-dev/NowPlayingOSD/actions/workflows/ci.yml) [![Release](https://img.shields.io/github/v/release/ferrum-dev/NowPlayingOSD)](https://github.com/ferrum-dev/NowPlayingOSD/releases/latest) [![License: MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
+
 Shows the song currently playing in **AIMP** or **Quod Libet** on top of your game: the track title, album and, if you like, the time in the song. By default the text sits in the top-right corner, and the position is configurable. You don't need to alt-tab to see what's playing.
 
 [Русская версия](README.ru.md) · [Dev blog: how it was made](docs/devblog/01-making-of.md)
