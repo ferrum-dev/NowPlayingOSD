@@ -5,6 +5,7 @@
 ### Documentation
 - FAQ: what "Unsupported RTSS version" means.
 - Install commands quote `".[smtc]"`, so they also work in shells that expand brackets.
+- The release zip includes `CHANGELOG.md` and the screenshot, so the README shows its picture after unzipping.
 
 ## [0.1.1] — 2026-12-16
 

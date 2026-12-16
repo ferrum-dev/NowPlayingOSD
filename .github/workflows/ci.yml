@@ -47,7 +47,9 @@ jobs:
         run: |
           New-Item -ItemType Directory -Force release | Out-Null
           Copy-Item dist/NowPlayingOSD.exe release/
-          Copy-Item config.example.ini, README.md, README.ru.md, LICENSE release/
+          Copy-Item config.example.ini, README.md, README.ru.md, CHANGELOG.md, LICENSE release/
+          New-Item -ItemType Directory -Force release/assets | Out-Null
+          Copy-Item assets/screenshot.png release/assets/  # the READMEs show it
           New-Item -ItemType Directory -Force release/plugins/quodlibet | Out-Null
           Copy-Item plugins/quodlibet/now_playing_export.py, plugins/quodlibet/INSTALL.md release/plugins/quodlibet/
           Compress-Archive -Path release/* -DestinationPath NowPlayingOSD-windows-x64.zip
