@@ -1,0 +1,38 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "nowplaying-osd"
+dynamic = ["version"]
+description = "Shows the current AIMP / Quod Libet track over games (RTSS OSD or a click-through window)"
+readme = "README.md"
+license = "MIT"
+requires-python = ">=3.10"
+dependencies = [
+    "pystray>=0.19",
+    "Pillow>=10.1",  # ImageFont.load_default(size)
+]
+
+[project.optional-dependencies]
+smtc = [
+    "winrt-runtime>=2.0",
+    "winrt-Windows.Media.Control>=2.0",
+    "winrt-Windows.Foundation>=2.0",
+]
+dev = ["pytest>=8", "flake8>=7", "pyinstaller>=6.10"]
+
+[project.gui-scripts]
+nowplaying-osd = "nowplaying_osd.app:main"
+
+[tool.setuptools.dynamic]
+version = { attr = "nowplaying_osd.__version__" }
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]
+
+# flake8 doesn't read pyproject.toml: CI passes --max-line-length 100

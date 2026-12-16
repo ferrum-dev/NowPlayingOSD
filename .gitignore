@@ -1,0 +1,12 @@
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+build/work/
+dist/
+*.egg-info/
+.pytest_cache/
+config.ini
+nowplaying_osd.log*
+smoke.ini
+backup/
