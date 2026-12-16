@@ -2,11 +2,13 @@
 """Settings from config.ini.
 
 config.ini sits next to the exe (or next to the src folder when run from source).
-If that location isn't writable: %APPDATA%\\NowPlayingOSD\\config.ini.
+If that location isn't writable, or the package was installed with pip:
+%APPDATA%\\NowPlayingOSD\\config.ini.
 On first run the file is created from DEFAULT_INI. [game:<name.exe>] sections
 override the position and output mode for a specific game.
 """
 import configparser
+import math
 import os
 import re
 import sys
@@ -50,7 +52,7 @@ aimp_interval = 0.25
 ;                   drew no Cyrillic at all, hence the translit default.
 ; For real Cyrillic use output mode window (the "safe window").
 text_mode = translit
-; DEBUG, INFO, WARNING
+; DEBUG, INFO, WARNING, ERROR
 log_level = INFO
 
 [output]
@@ -152,7 +154,9 @@ class Offset:
         try:
             value = float(text.rstrip("%").strip() or 0)
         except ValueError:
-            raise ConfigError("bad offset %r (example: 20 or 5%%)" % text) from None
+            value = math.nan
+        if not math.isfinite(value):
+            raise ConfigError("bad offset %r (example: 20 or 5%%)" % text)
         return cls(value, percent)
 
     def to_px(self, total):
@@ -263,7 +267,9 @@ def _float(text, key, minimum=0.0):
     try:
         v = float(text.strip().replace(",", "."))
     except ValueError:
-        raise ConfigError("%s: expected a number, not %r" % (key, text)) from None
+        v = math.nan
+    if not math.isfinite(v):  # nan would stop polling, inf would never poll again
+        raise ConfigError("%s: expected a number, not %r" % (key, text))
     if v < minimum:
         raise ConfigError("%s: value must be at least %s" % (key, minimum))
     return v
@@ -275,7 +281,7 @@ def _int(text, key, default=0):
         return default
     try:
         return int(float(text))
-    except ValueError:
+    except (ValueError, OverflowError):  # OverflowError: 1e999, inf
         raise ConfigError("%s: expected an integer, not %r" % (key, text)) from None
 
 
@@ -409,13 +415,14 @@ def parse(text, path=""):
 
 # ---------- file ----------
 
-def app_dir():
-    """App folder: next to the exe, or the project root when run from source."""
+def app_dir(module_file=__file__):
+    """App folder: next to the exe, the project root when run from source,
+    or %APPDATA%\\NowPlayingOSD for a package installed with pip (site-packages)."""
     if getattr(sys, "frozen", False):
         return os.path.dirname(os.path.abspath(sys.executable))
-    here = os.path.dirname(os.path.abspath(__file__))
+    here = os.path.dirname(os.path.abspath(module_file))
     root = os.path.dirname(os.path.dirname(here))  # src/nowplaying_osd → root
-    return root if os.path.basename(os.path.dirname(here)) == "src" else os.getcwd()
+    return root if os.path.basename(os.path.dirname(here)) == "src" else user_dir()
 
 
 def user_dir():

@@ -65,6 +65,8 @@ python -m pip install -e .[smtc]
 pythonw start.pyw
 ```
 
+При запуске из исходников `config.ini` и лог лежат в папке проекта. Если программа установлена через `pip install .` (без `-e`), она запускается командой `pythonw -m nowplaying_osd`, а `config.ini` и лог хранит в `%APPDATA%\NowPlayingOSD`.
+
 ## Настройка
 
 Все настройки лежат в `config.ini` рядом с exe. Файл создаётся при первом запуске; пример с комментариями — [config.example.ini](config.example.ini). Изменения подхватываются без перезапуска. Меню трея → **Open config.ini**.
@@ -75,7 +77,7 @@ pythonw start.pyw
 [general]
 players = aimp, quodlibet, smtc        ; приоритет; играющий важнее плеера на паузе
 format_playing = {title}\n{album}      ; {title} {album} {artist} {time}, \n — перенос
-format_paused = {title}\n{album}      ; можно добавить пометку, например {title} (пауза)
+format_paused = {title}\n{album}       ; можно добавить пометку, например {title} (пауза)
 show_when_paused = yes                 ; оба no: скрывать, когда не играет (есть в меню трея)
 show_when_stopped = yes                ; после «Стоп» оставлять название, пока плеер открыт
 hide_paused_browser = yes              ; браузер на паузе не показывать (когда играет — показывать)
@@ -159,7 +161,7 @@ RTSS склеивает строки всех программ в один ги�
 NowPlayingOSD.exe --test-tags
 ```
 
-Команда по очереди, по 6 секунд, показывает в RTSS 9 вариантов: углы, отступ, координаты, цвет, кириллицу. Запускайте её, когда игра уже открыта.
+Команда по очереди, по 6 секунд, два круга подряд, показывает в RTSS 9 вариантов: углы, отступ, координаты, цвет, кириллицу. Запускайте её, когда игра уже открыта.
 
 Проверено в игре (RTSS 7.3.5, пресет OverlayEditor, OpenGL): углы `<P1>`, `<P2>`, `<P6>`, `<P8>`, координаты `<P=x,y>`, цвет `<C=…>`, отступ через `<E>` + `<M>`. Отрицательные поля `<M>` текст прячут.
 
@@ -280,7 +282,7 @@ python -m pytest -q
 pyinstaller --noconfirm --clean --distpath dist --workpath build/work build/nowplaying.spec
 ```
 
-GitHub Actions: тесты (Windows + Linux), сборка exe на `windows-latest`; при теге `v*` exe и zip прикрепляются к релизу.
+GitHub Actions: тесты (Windows + Linux), сборка exe на `windows-latest`; при теге `v*` exe и zip прикрепляются к релизу. Тест плагина Quod Libet запускается в тестах самого Quod Libet, см. [plugins/quodlibet/INSTALL.md](plugins/quodlibet/INSTALL.md#тесты).
 
 ## Лицензия
 

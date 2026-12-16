@@ -136,3 +136,26 @@ def test_game_detection_rules():
     assert not looks_like_game("anki.exe", fullscreen=True, rtss_3d=False)
     assert not looks_like_game("", fullscreen=True, rtss_3d=True)
     assert looks_like_game("tool.exe", fullscreen=False, rtss_3d=False, known={"tool.exe"})
+
+
+def test_hotkey_bindings_report_unknown_actions_and_bad_keys():
+    bindings, errors = hotkeys.prepare({"move_up": "Ctrl+Alt+Up", "move_upp": "Ctrl+Alt+U",
+                                        "toggle": "H", "drag_mode": ""})
+    assert [b[0] for b in bindings] == ["move_up"]
+    assert len(errors) == 2
+    assert any("move_upp: unknown action" in e for e in errors)
+    assert any(e.startswith("[hotkeys] toggle:") for e in errors)
+
+
+def test_hotkey_bindings_norepeat_only_for_one_shot_actions():
+    bindings, errors = hotkeys.prepare({"move_left": "Ctrl+Alt+Left", "toggle": "Ctrl+Alt+H"})
+    mods = {action: m for action, m, _vk, _text in bindings}
+    assert not errors
+    assert not mods["move_left"] & hotkeys.MOD_NOREPEAT
+    assert mods["toggle"] & hotkeys.MOD_NOREPEAT
+
+
+def test_default_hotkeys_name_known_actions():
+    from nowplaying_osd.config import parse
+    _bindings, errors = hotkeys.prepare(parse("").hotkeys)
+    assert errors == []

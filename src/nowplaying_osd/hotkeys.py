@@ -15,6 +15,7 @@ log = logging.getLogger(__name__)
 MOD_ALT, MOD_CONTROL, MOD_SHIFT, MOD_WIN, MOD_NOREPEAT = 0x1, 0x2, 0x4, 0x8, 0x4000
 WM_HOTKEY = 0x0312
 WM_QUIT = 0x0012
+PM_NOREMOVE = 0
 
 MODIFIERS = {"ctrl": MOD_CONTROL, "control": MOD_CONTROL, "alt": MOD_ALT,
              "shift": MOD_SHIFT, "win": MOD_WIN}
@@ -30,6 +31,8 @@ VK.update({"num%d" % i: 0x60 + i for i in range(10)})
 
 # Actions where auto-repeat while held is useful.
 REPEATABLE = {"move_up", "move_down", "move_left", "move_right"}
+# Every action a [hotkeys] key can name (step is a setting, not an action).
+ACTIONS = REPEATABLE | {"next_corner", "toggle", "drag_mode"}
 
 
 class HotkeyError(ValueError):
@@ -62,6 +65,31 @@ def parse(text):
     return m, vk
 
 
+def prepare(bindings):
+    """{action: "Ctrl+Alt+Up"} → ([(action, modifiers, vk, text), ...], [error, ...]).
+
+    Unknown actions (a typo like move_upp) and bad combinations become errors instead of
+    hotkeys that silently do nothing. Empty combinations are skipped."""
+    result, errors = [], []
+    for action, text in sorted(bindings.items()):
+        if action not in ACTIONS:
+            errors.append("[hotkeys] %s: unknown action (available: %s)"
+                          % (action, ", ".join(sorted(ACTIONS))))
+            continue
+        try:
+            parsed = parse(text)
+        except HotkeyError as e:
+            errors.append("[hotkeys] %s: %s" % (action, e))
+            continue
+        if not parsed:
+            continue
+        mods, vk = parsed
+        if action not in REPEATABLE:
+            mods |= MOD_NOREPEAT
+        result.append((action, mods, vk, text))
+    return result, errors
+
+
 class HotkeyThread(threading.Thread):
     """Registers combinations and calls callback(action) from its own thread."""
 
@@ -76,26 +104,20 @@ class HotkeyThread(threading.Thread):
     def run(self):
         from ctypes import wintypes
         kernel32, user32 = win32.kernel32, win32.user32
+        msg = wintypes.MSG()
+        # Create this thread's message queue before stop() can learn its id: without a queue
+        # PostThreadMessage(WM_QUIT) fails, and with every hotkey empty nothing else creates it.
+        user32.PeekMessageW(ctypes.byref(msg), None, 0, 0, PM_NOREMOVE)
         self._tid = kernel32.GetCurrentThreadId()
         actions = {}
-        for i, (action, text) in enumerate(sorted(self.bindings.items()), start=1):
-            try:
-                parsed = parse(text)
-            except HotkeyError as e:
-                self.errors.append("[hotkeys] %s: %s" % (action, e))
-                continue
-            if not parsed:
-                continue
-            mods, vk = parsed
-            if action not in REPEATABLE:
-                mods |= MOD_NOREPEAT
+        bindings, self.errors = prepare(self.bindings)
+        for i, (action, mods, vk, text) in enumerate(bindings, start=1):
             if user32.RegisterHotKey(None, i, mods, vk):
                 actions[i] = action
             else:
                 self.errors.append("[hotkeys] %s: combination %s is already taken by another app"
                                    % (action, text))
         self._ready.set()
-        msg = wintypes.MSG()
         try:
             while user32.GetMessageW(ctypes.byref(msg), None, 0, 0) > 0:
                 if msg.message == WM_HOTKEY and msg.wParam in actions:

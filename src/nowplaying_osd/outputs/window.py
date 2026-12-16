@@ -7,8 +7,8 @@ The image (premultiplied BGRA) goes through UpdateLayeredWindow → full Unicode
 Visible in windowed and borderless modes, not in exclusive fullscreen.
 
 Drag mode: the window temporarily stops being click-through, a frame is drawn,
-WM_NCHITTEST → HTCAPTION allows mouse dragging. Turning the mode off calls
-on_drag_done(origin, size).
+WM_NCHITTEST → HTCAPTION allows mouse dragging. Turning the mode off returns
+(origin, size) from set_drag_mode, and the engine saves the new position.
 """
 import ctypes
 import logging
@@ -132,10 +132,9 @@ def _with_border(img):
 class WindowOutput(Output):
     name = "window"
 
-    def __init__(self, style_factory, on_drag_done=None):
+    def __init__(self, style_factory):
         """style_factory(layout) → render.Style (the style depends on alignment)."""
         self.style_factory = style_factory
-        self.on_drag_done = on_drag_done
         self.hwnd = None
         self._ready = threading.Event()
         self._lock = threading.Lock()

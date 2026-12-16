@@ -80,6 +80,12 @@ def test_forced_mode():
     "[game:x.exe]\nposition = nowhere\n",
     "[game:x.exe]\nmode = overlay\n",
     "not an ini",
+    # not finite: inf/nan would crash at start, stop polling or fail on every tick
+    "[window]\nfont_size = 1e999\n",
+    "[general]\npoll_interval = nan\n",
+    "[general]\naimp_interval = inf\n",
+    "[layout]\noffset_x = inf\n",
+    "[game:x.exe]\noffset_y = nan%\n",
 ])
 def test_errors(text):
     with pytest.raises(C.ConfigError):
@@ -467,3 +473,19 @@ def test_debug_flag_survives_config_reload(tmp_path):
         assert root.level == logging.INFO
     finally:
         root.setLevel(level)
+
+
+def test_app_dir_source_vs_pip_install(tmp_path, monkeypatch):
+    monkeypatch.setenv("APPDATA", str(tmp_path))
+    src_file = os.path.join(str(tmp_path), "repo", "src", "nowplaying_osd", "config.py")
+    assert C.app_dir(src_file) == os.path.join(str(tmp_path), "repo")
+    pip_file = os.path.join(str(tmp_path), "Lib", "site-packages", "nowplaying_osd", "config.py")
+    assert C.app_dir(pip_file) == os.path.join(str(tmp_path), "NowPlayingOSD")
+
+
+def test_autostart_command_without_start_pyw(tmp_path, monkeypatch):
+    from nowplaying_osd import app
+    monkeypatch.setattr(app.cfgmod, "app_dir", lambda: str(tmp_path))
+    assert app.autostart_command().endswith('" -m nowplaying_osd')
+    (tmp_path / "start.pyw").write_text("")
+    assert app.autostart_command().endswith('"%s"' % (tmp_path / "start.pyw"))

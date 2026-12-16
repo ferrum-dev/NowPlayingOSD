@@ -1,5 +1,17 @@
 # Changelog
 
+## [Unreleased]
+
+### Fixed
+- An old RTSS (shared memory older than v2.0) is reported as "Unsupported RTSS version", not as "RTSS is not running".
+- config.ini: `inf`, `nan` and huge numbers (`1e999`) are reported as config errors. Before, they crashed the app at start, stopped player polling or failed on every tick.
+- `[hotkeys]`: an unknown action name (a typo like `move_upp`) is reported in the tray instead of registering a hotkey that does nothing.
+- The hotkey thread always stops on a config reload, also when every hotkey is empty.
+- Installed with `pip install .` (without `-e`): `config.ini` and the log go to `%APPDATA%\NowPlayingOSD` instead of the current folder, and **Start with Windows** runs `pythonw -m nowplaying_osd` instead of a missing `start.pyw`.
+
+### Documentation
+- How to run the Quod Libet plugin test (it needs Quod Libet's test suite).
+
 ## [0.1.0] — 2026-12-16
 
 First version of the project (from the `now_playing_osd.py` draft).

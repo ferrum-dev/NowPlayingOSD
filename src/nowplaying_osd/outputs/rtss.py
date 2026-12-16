@@ -97,6 +97,12 @@ class Header:
     def version_str(self):
         return "%d.%d" % (self.version >> 16, self.version & 0xFFFF)
 
+    def invalid_status(self):
+        """Why the memory can't be used: RTSS gone (zeroed or dead signature) or an old RTSS."""
+        if self.signature in (0, DEAD_SIGNATURE):
+            return OutputStatus.NOT_RUNNING
+        return OutputStatus.BAD_VERSION
+
 
 def _owner_at(view, hdr, index):
     raw = view.read(hdr.entry_offset(index) + OSD_OWNER, OSD_OWNER_SIZE)
@@ -219,8 +225,7 @@ def write_osd(view, owner, data):
     """
     hdr = Header.parse(view.read(0, HEADER_SIZE))
     if not hdr.valid:
-        return OutputStatus.NOT_RUNNING if hdr.signature in (0, DEAD_SIGNATURE) \
-            else OutputStatus.BAD_VERSION
+        return hdr.invalid_status()
     with _BusyLock(view, hdr) as ok:
         if not ok:
             return OutputStatus.BUSY
@@ -290,7 +295,7 @@ class RtssOutput(Output):
             with self._open() as view:
                 hdr = Header.parse(view.read(0, HEADER_SIZE))
                 if not hdr.valid:
-                    return OutputStatus.NOT_RUNNING
+                    return hdr.invalid_status()
                 self.version = hdr.version_str()
                 info = foreign_info(view, hdr, self.owner)
                 data = self.build(text, layout, target, hdr, info)

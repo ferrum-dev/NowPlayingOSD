@@ -4,6 +4,7 @@ import struct
 
 import pytest
 
+from nowplaying_osd.encoding import AnsiEncoder
 from nowplaying_osd.outputs import rtss as R
 from nowplaying_osd.outputs.base import OutputStatus
 from nowplaying_osd.win32 import BytesView
@@ -109,6 +110,26 @@ def test_no_free_slot():
 def test_invalid_signature(sig, expected):
     buf, _ = make_memory(signature=sig)
     assert R.write_osd(BytesView(buf), b"Me", b"a") == expected
+
+
+@pytest.mark.parametrize("sig,version,expected", [
+    (0, 0, OutputStatus.NOT_RUNNING),
+    (R.SIGNATURE, 0x00010005, OutputStatus.BAD_VERSION),
+])
+def test_show_reports_old_rtss(monkeypatch, sig, version, expected):
+    """show() must tell an old RTSS from a stopped one, like write_osd."""
+    buf, _ = make_memory(signature=sig, version=version)
+
+    class FakeMapping:
+        def __enter__(self):
+            return BytesView(buf)
+
+        def __exit__(self, *exc):
+            pass
+
+    out = R.RtssOutput(AnsiEncoder(acp=1252))
+    monkeypatch.setattr(out, "_open", FakeMapping)
+    assert out.show("x", None, None) == expected
 
 
 def test_release_clears_whole_entry():

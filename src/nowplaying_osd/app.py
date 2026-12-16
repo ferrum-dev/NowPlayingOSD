@@ -136,8 +136,11 @@ def autostart_command():
     if getattr(sys, "frozen", False):
         return '"%s"' % sys.executable
     pyw = os.path.join(os.path.dirname(sys.executable), "pythonw.exe")
+    python = pyw if os.path.isfile(pyw) else sys.executable
     script = os.path.join(cfgmod.app_dir(), "start.pyw")
-    return '"%s" "%s"' % (pyw if os.path.isfile(pyw) else sys.executable, script)
+    if os.path.isfile(script):  # run from source
+        return '"%s" "%s"' % (python, script)
+    return '"%s" -m nowplaying_osd' % python  # installed with pip: there is no start.pyw
 
 
 def is_autostart():

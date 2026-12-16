@@ -44,6 +44,14 @@ Example content:
 `enabled` becomes `false` only in the last write, when the plugin is being
 disabled. This tells "plugin off" apart from "playback stopped".
 
+### Tests
+
+`test_now_playing_export.py` runs inside Quod Libet's own test suite (it uses
+`tests.plugin.PluginTestCase`), so it is not part of this project's `pytest`
+run or CI. In a Quod Libet source checkout, copy the plugin to
+`quodlibet/ext/events/` and the test to `tests/plugin/`, then run
+`pytest tests/plugin/test_now_playing_export.py`.
+
 ---
 
 ## Русский
@@ -58,7 +66,8 @@ disabled. This tells "plugin off" apart from "playback stopped".
 2. Скопируйте `now_playing_export.py` в папку плагинов пользователя:
    `%APPDATA%\Quod Libet\plugins\`
    (обычно `C:\Users\<имя>\AppData\Roaming\Quod Libet\plugins\`).
-   Если папки `plugins` нет, создайте её.
+   Если папки `plugins` нет, создайте её. В Linux это папка
+   `~/.config/quodlibet/plugins/` (или `~/.quodlibet/plugins/`).
 3. Запустите Quod Libet, откройте **Файл → Плагины** (File → Plugins),
    найдите **Now Playing Export** и поставьте галочку.
 4. Если нужно, нажмите **Настройки** (Preferences), чтобы изменить путь к
@@ -73,3 +82,11 @@ disabled. This tells "plugin off" apart from "playback stopped".
 
 `enabled` становится `false` только в последней записи, когда плагин
 выключают. Так можно отличить выключенный плагин от остановленного плеера.
+
+### Тесты
+
+`test_now_playing_export.py` работает внутри тестов самого Quod Libet (он
+использует `tests.plugin.PluginTestCase`), поэтому в `pytest` и CI этого
+проекта не входит. В исходниках Quod Libet скопируйте плагин в
+`quodlibet/ext/events/`, а тест в `tests/plugin/` и запустите
+`pytest tests/plugin/test_now_playing_export.py`.

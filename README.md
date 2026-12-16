@@ -65,6 +65,8 @@ python -m pip install -e .[smtc]
 pythonw start.pyw
 ```
 
+Run from source, `config.ini` and the log sit in the project folder. Installed with `pip install .` (without `-e`), the app starts with `pythonw -m nowplaying_osd` and keeps them in `%APPDATA%\NowPlayingOSD`.
+
 ## Configuration
 
 Everything lives in `config.ini` next to the exe. It is created on first run; see the commented [config.example.ini](config.example.ini). Changes apply without a restart. Tray menu → **Open config.ini**.
@@ -161,7 +163,7 @@ If tags misbehave in your RTSS version, set `[rtss] position_tags = no`. The tex
 NowPlayingOSD.exe --test-tags
 ```
 
-This cycles through 9 variants in RTSS, 6 seconds each. Verified in a game (RTSS 7.3.5 with an OverlayEditor preset, OpenGL): corners, `<P=x,y>`, colors, and offsets via `<E>` + `<M>`. Negative `<M>` margins hide the text.
+This cycles through 9 variants in RTSS, 6 seconds each, twice. Verified in a game (RTSS 7.3.5 with an OverlayEditor preset, OpenGL): corners, `<P=x,y>`, colors, and offsets via `<E>` + `<M>`. Negative `<M>` margins hide the text.
 
 ## Cyrillic and other non-Latin text
 
@@ -255,6 +257,8 @@ python -m pytest -q
 ```bash
 pyinstaller --noconfirm --clean --distpath dist --workpath build/work build/nowplaying.spec
 ```
+
+GitHub Actions: tests (Windows + Linux), exe build on `windows-latest`; on a `v*` tag the exe and zip are attached to the release. The Quod Libet plugin test runs in Quod Libet's own test suite, see [plugins/quodlibet/INSTALL.md](plugins/quodlibet/INSTALL.md#tests).
 
 ## License
 
