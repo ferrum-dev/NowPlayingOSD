@@ -11,7 +11,7 @@ Thanks for your interest in Now Playing OSD! Issues and pull requests are welcom
 ## Setup
 
 ```bash
-python -m pip install -e .[smtc,dev]
+python -m pip install -e ".[smtc,dev]"
 ```
 
 Run from source without a console: `pythonw start.pyw`. Add `--debug` for a verbose log.

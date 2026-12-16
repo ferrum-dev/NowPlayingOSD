@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+### Documentation
+- FAQ: what "Unsupported RTSS version" means.
+- Install commands quote `".[smtc]"`, so they also work in shells that expand brackets.
+
 ## [0.1.1] — 2026-12-16
 
 ### Fixed

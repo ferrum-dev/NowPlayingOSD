@@ -60,7 +60,7 @@ The **Now Playing Export** plugin reports track changes, pause and stop instantl
 ### Running from source
 
 ```bash
-python -m pip install -e .[smtc]
+python -m pip install -e ".[smtc]"
 ```
 
 ```bash
@@ -202,6 +202,7 @@ The app itself **injects nothing and never touches game memory**. It only writes
 ## FAQ
 
 - **"RTSS is not running"**: the current game goes through RTSS (exclusive fullscreen, `rtss_for`, mode `rtss` or `auto`). Start RTSS and the app reconnects automatically.
+- **"Unsupported RTSS version"**: the RTSS shared memory is older than v2.0. Update RivaTuner Statistics Server.
 - **No text in game**: hover over the tray icon to see what was read. In window mode, the game must be recognized (see "What the text shows over"), not listed in `not_games`, and not in exclusive fullscreen. In RTSS mode, check that **Show On-Screen Display** is on and that the game isn't set to detection level None. RTSS attaches a few seconds after the game starts. If even the RTSS FPS counter is missing in one game, remove Windows XP compatibility mode from its exe.
 - **Text shows twice with Lossless Scaling**: with DXGI capture, Lossless Scaling captures the screen together with the safe window and draws a second, scaled copy. While its scaling window is over the game, the app puts the safe window right under it, so only the copy in the scaled frame is seen. The capture API is read from the Lossless Scaling profile for the game's exe (or the Default profile); with WGC only the game window is captured, and the safe window stays on top. In RTSS mode RTSS draws in both the game and Lossless Scaling; to keep one copy, set **Application detection level = None** for one of them in RTSS.
 - **Text shows over an app that isn't a game**: tray menu → **Don't show over `name.exe`**.
@@ -249,7 +250,7 @@ The app itself **injects nothing and never touches game memory**. It only writes
 ## Building
 
 ```bash
-python -m pip install -e .[smtc,dev]
+python -m pip install -e ".[smtc,dev]"
 ```
 
 ```bash

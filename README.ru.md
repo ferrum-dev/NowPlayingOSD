@@ -60,7 +60,7 @@ Windows 11 x64 (основная), Windows 10 x64.
 ### Запуск из исходников
 
 ```bash
-python -m pip install -e .[smtc]
+python -m pip install -e ".[smtc]"
 ```
 
 ```bash
@@ -218,6 +218,8 @@ RTSS их не перехватывает. Положите в папку игр
 
 **В трее пишет «RTSS is not running».** Текущая игра выводится через RTSS (эксклюзивный полный экран, `rtss_for`, режим `rtss` или `auto`). Запустите RivaTuner Statistics Server, программа подключится сама.
 
+**В трее пишет «Unsupported RTSS version».** Общая память RTSS старше версии 2.0. Обновите RivaTuner Statistics Server.
+
 **Текста нет, хотя музыка играет.** Наведите мышь на значок: там видно, что прочитано. Дальше зависит от режима:
 - окно: игра должна быть распознана (см. «Над чем показывается название») и не входить в `not_games`. Для окна игра не должна быть в эксклюзивном полноэкранном режиме;
 - RTSS: проверьте **Show On-Screen Display** и что игра есть в списке RTSS (не стоит Application detection level = None). Подождите: RTSS подключается к игре через несколько секунд после запуска (`InjectionDelay`). Если в одной игре нет даже счётчика FPS самого RTSS, уберите у её exe режим совместимости с Windows XP.
@@ -273,7 +275,7 @@ RTSS их не перехватывает. Положите в папку игр
 ## Сборка
 
 ```bash
-python -m pip install -e .[smtc,dev]
+python -m pip install -e ".[smtc,dev]"
 ```
 
 ```bash
