@@ -1,5 +1,6 @@
 # -*- coding: utf-8 -*-
 """Common types for track sources."""
+import ntpath
 import os
 import time
 from dataclasses import dataclass, field
@@ -57,8 +58,9 @@ def wall_to_monotonic(wall_time):
 
 
 def title_from_filename(path):
-    """Title from the file name if there are no tags."""
-    return os.path.splitext(os.path.basename(path or ""))[0]
+    """Title from the file name if there are no tags. ntpath splits on both \\ and /:
+    AIMP gives Windows paths, also when tests run on Linux."""
+    return os.path.splitext(ntpath.basename(path or ""))[0]
 
 
 class PlayerError(Exception):
