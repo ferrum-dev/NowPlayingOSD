@@ -1,0 +1,38 @@
+# Changelog
+
+## [0.1.0] — unreleased
+
+First version of the project (from the `now_playing_osd.py` draft).
+
+### Added
+- `nowplaying_osd` package: sources AIMP (Remote API), Quod Libet (plugin / `current` file), Windows SMTC.
+- RTSS output: structures checked against the SDK, `dwBusy` locking (v2.14+), full slot release on exit.
+- RTSS: own layer number above other clients' (compatible with OverlayEditor presets), offsets via `<E>` + `<M>`.
+- `text_mode = translit | native`, translit by default: in testing, RTSS 7.3.5 drew no Cyrillic in any encoding, font or mode (cp1251/UTF-8/cp866, Tahoma/Consolas, raster/vector).
+- Safe window: click-through, always on top, no focus stealing, per-monitor DPI v2, mouse dragging.
+- Safe window with real Cyrillic is the default mode; it shows only over games (fullscreen, 3D app according to RTSS, known exes). `rtss_for` lists games that need RTSS; `[game:<exe>]` sections set position and mode.
+- In exclusive fullscreen (SHQueryUserNotificationState) the app switches from the window to RTSS by itself.
+- Quod Libet: the plugin recognizes Stop (via `notify::seekable`, also from paused) and writes `"enabled": false` when disabled; the app tells a disabled plugin from a stopped player.
+- `hide_paused_browser` (on by default): a paused browser isn't shown, a paused AIMP or Quod Libet is.
+- `hide_browser` and the **Hide browser** tray item: the browser is never shown, other media flyout players still work.
+- **Hide when not playing** tray item: sets `show_when_paused` and `show_when_stopped` to `no` together, so the text shows only while a song plays.
+- `show_when_stopped` (on by default): after Stop the AIMP / Quod Libet title stays while the player is open.
+- Anki in fullscreen isn't treated as a game: card audio (its bundled mpv appears in the Windows media flyout) no longer shows over it.
+- `not_games` and the **Don't show over `name.exe`** tray item: apps the text never shows over, in any output mode.
+- `{time}`, `{position}`, `{length}` in format strings: song position and length, updated every second (AIMP, Quod Libet with the plugin, SMTC apps that report it).
+- Lossless Scaling: while it scales with DXGI capture, the safe window goes right under its window, so the text no longer shows twice. (Excluding the window from capture was tried and dropped: Lossless Scaling then showed blocky artifacts.) With WGC capture the window is brought back over the scaler's window if Lossless Scaling starts after the text is shown; if the scaler window closes on a track change, the text no longer vanishes.
+- The tray tooltip follows the running time and format changes in config.ini.
+- AIMP: the position is asked for once a second (and on a new track or state), not on every poll, and not at all while AIMP doesn't answer.
+- A playing player beats a paused one; the window doesn't go off screen; crashes are written to the log.
+- Position: 8 presets + custom, offsets in px and %, hotkeys, saved to config.ini.
+- Drag mode ends by itself (without saving) when the output switches to RTSS, so the framed window never stays over the game catching clicks; the hotkey turns it off in any mode.
+- Tray (pystray), rotating log, autostart, clear error messages.
+- `--test-tags`: checks RTSS tags in a game.
+- Quod Libet plugin "Now Playing Export" (GPL-2.0-or-later).
+- pytest tests, PyInstaller build, GitHub Actions.
+- English interface and documentation; the Russian guide is in `README.ru.md`.
+
+### Fixed compared to the draft
+- Writing to RTSS without checking `dwBusy` could overlap with rendering.
+- Only part of the OSD entry was released on exit.
+- `tasklist` replaced with `CreateToolhelp32Snapshot` (faster, no child processes).
