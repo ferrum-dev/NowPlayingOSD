@@ -67,7 +67,7 @@ python -m pip install -e ".[smtc]"
 pythonw start.pyw
 ```
 
-При запуске из исходников `config.ini` и лог лежат в папке проекта. Если программа установлена через `pip install .` (без `-e`), она запускается командой `pythonw -m nowplaying_osd`, а `config.ini` и лог хранит в `%APPDATA%\NowPlayingOSD`.
+При запуске из исходников `config.ini` и лог лежат в папке проекта. Если программа установлена через `pip install .` (без `-e`), она запускается командой `nowplaying-osd` (или `pythonw -m nowplaying_osd`), а `config.ini` и лог хранит в `%APPDATA%\NowPlayingOSD`.
 
 ## Настройка
 

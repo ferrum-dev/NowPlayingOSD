@@ -67,7 +67,7 @@ python -m pip install -e ".[smtc]"
 pythonw start.pyw
 ```
 
-Run from source, `config.ini` and the log sit in the project folder. Installed with `pip install .` (without `-e`), the app starts with `pythonw -m nowplaying_osd` and keeps them in `%APPDATA%\NowPlayingOSD`.
+Run from source, `config.ini` and the log sit in the project folder. Installed with `pip install .` (without `-e`), the app starts with `nowplaying-osd` (or `pythonw -m nowplaying_osd`) and keeps them in `%APPDATA%\NowPlayingOSD`.
 
 ## Configuration
 

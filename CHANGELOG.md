@@ -6,6 +6,8 @@
 - FAQ: what "Unsupported RTSS version" means.
 - Install commands quote `".[smtc]"`, so they also work in shells that expand brackets.
 - The release zip includes `CHANGELOG.md` and the screenshot, so the README shows its picture after unzipping.
+- The release zip includes the dev blog (`docs/devblog/`), so its links from the READMEs work.
+- READMEs: a `pip install .` adds the `nowplaying-osd` command.
 
 ## [0.1.1] — 2026-12-16
 
