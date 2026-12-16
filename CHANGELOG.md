@@ -2,11 +2,16 @@
 
 ## [Unreleased]
 
+## [0.1.2] — 2026-12-16
+
+The app itself is unchanged; this release fixes the zip contents and the documentation.
+
+### Changed
+- The release zip includes `CHANGELOG.md`, the screenshot and the dev blog (`docs/devblog/`), so the pictures and links in the READMEs work after unzipping.
+
 ### Documentation
 - FAQ: what "Unsupported RTSS version" means.
 - Install commands quote `".[smtc]"`, so they also work in shells that expand brackets.
-- The release zip includes `CHANGELOG.md` and the screenshot, so the README shows its picture after unzipping.
-- The release zip includes the dev blog (`docs/devblog/`), so its links from the READMEs work.
 - READMEs: a `pip install .` adds the `nowplaying-osd` command.
 
 ## [0.1.1] — 2026-12-16
@@ -60,6 +65,7 @@ First version of the project (from the `now_playing_osd.py` draft).
 - Only part of the OSD entry was released on exit.
 - `tasklist` replaced with `CreateToolhelp32Snapshot` (faster, no child processes).
 
-[Unreleased]: https://github.com/ferrum-dev/NowPlayingOSD/compare/v0.1.1...HEAD
+[Unreleased]: https://github.com/ferrum-dev/NowPlayingOSD/compare/v0.1.2...HEAD
+[0.1.2]: https://github.com/ferrum-dev/NowPlayingOSD/compare/v0.1.1...v0.1.2
 [0.1.1]: https://github.com/ferrum-dev/NowPlayingOSD/compare/v0.1.0...v0.1.1
 [0.1.0]: https://github.com/ferrum-dev/NowPlayingOSD/releases/tag/v0.1.0
