@@ -23,7 +23,7 @@ First version of the project (from the `now_playing_osd.py` draft).
 - Lossless Scaling: while it scales with DXGI capture, the safe window goes right under its window, so the text no longer shows twice. (Excluding the window from capture was tried and dropped: Lossless Scaling then showed blocky artifacts.) With WGC capture the window is brought back over the scaler's window if Lossless Scaling starts after the text is shown; if the scaler window closes on a track change, the text no longer vanishes.
 - The tray tooltip follows the running time and format changes in config.ini.
 - AIMP: the position is asked for once a second (and on a new track or state), not on every poll, and not at all while AIMP doesn't answer.
-- A playing player beats a paused one; the window doesn't go off screen; crashes are written to the log.
+- A playing player beats a paused one; the window doesn't go off screen; crashes are written to the log (native crashes to `nowplaying_osd.log.crash`, so the main log still rotates on Windows).
 - Position: 8 presets + custom, offsets in px and %, hotkeys, saved to config.ini.
 - Drag mode ends by itself (without saving) when the output switches to RTSS, so the framed window never stays over the game catching clicks; the hotkey turns it off in any mode.
 - Tray (pystray), rotating log, autostart, clear error messages.

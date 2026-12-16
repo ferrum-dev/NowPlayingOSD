@@ -92,10 +92,13 @@ def setup_logging(level, path, console=False):
 
 
 def enable_crash_log(log_path):
-    """Send ctypes/WinAPI crashes and thread exceptions to the log instead of losing them."""
+    """Send ctypes/WinAPI crashes and thread exceptions to the log instead of losing them.
+
+    faulthandler gets its own file (log_path + ".crash"): an open handle to the main log
+    would make the RotatingFileHandler's rename fail on Windows, and logging would stop."""
     import faulthandler
     try:
-        enable_crash_log.file = open(log_path, "a", encoding="utf-8")
+        enable_crash_log.file = open(log_path + ".crash", "a", encoding="utf-8")
         faulthandler.enable(enable_crash_log.file, all_threads=True)
     except OSError:
         pass
