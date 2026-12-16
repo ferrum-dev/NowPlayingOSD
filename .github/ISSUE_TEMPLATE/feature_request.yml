@@ -1,0 +1,26 @@
+name: Feature request
+description: An idea for a new player, setting or output
+labels: [enhancement]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        English or Russian is fine. Keep in mind the project's rule: the app injects nothing
+        into games and never reads their memory, so ideas that need hooks or DLL injection
+        are out of scope.
+  - type: textarea
+    id: problem
+    attributes:
+      label: What you want to do
+      description: The situation and what is missing now.
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: How it could work
+  - type: textarea
+    id: context
+    attributes:
+      label: Anything else
+      description: Player, game, links to an API or SDK, screenshots.

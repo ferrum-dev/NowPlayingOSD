@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [0.1.1] — 2026-12-16
+
 ### Fixed
 - An old RTSS (shared memory older than v2.0) is reported as "Unsupported RTSS version", not as "RTSS is not running".
 - config.ini: `inf`, `nan` and huge numbers (`1e999`) are reported as config errors. Before, they crashed the app at start, stopped player polling or failed on every tick.
@@ -11,6 +13,8 @@
 
 ### Documentation
 - How to run the Quod Libet plugin test (it needs Quod Libet's test suite).
+- `CONTRIBUTING.md`, issue forms (bug report, feature request) and a pull request template.
+- LICENSE is plain MIT text, so GitHub detects it; the GPL note for the plugin is in the READMEs.
 
 ## [0.1.0] — 2026-12-16
 
@@ -49,5 +53,6 @@ First version of the project (from the `now_playing_osd.py` draft).
 - Only part of the OSD entry was released on exit.
 - `tasklist` replaced with `CreateToolhelp32Snapshot` (faster, no child processes).
 
-[Unreleased]: https://github.com/ferrum-dev/NowPlayingOSD/compare/v0.1.0...HEAD
+[Unreleased]: https://github.com/ferrum-dev/NowPlayingOSD/compare/v0.1.1...HEAD
+[0.1.1]: https://github.com/ferrum-dev/NowPlayingOSD/compare/v0.1.0...v0.1.1
 [0.1.0]: https://github.com/ferrum-dev/NowPlayingOSD/releases/tag/v0.1.0

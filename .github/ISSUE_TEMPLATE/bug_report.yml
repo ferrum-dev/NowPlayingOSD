@@ -1,0 +1,77 @@
+name: Bug report
+description: Something doesn't work as described in the README
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for the report! English or Russian is fine.
+        Before you start, check the FAQ in the [README](https://github.com/ferrum-dev/NowPlayingOSD#faq).
+  - type: input
+    id: version
+    attributes:
+      label: Now Playing OSD version
+      description: "From the release you downloaded, or `NowPlayingOSD.exe --version`"
+      placeholder: "0.1.1"
+    validations:
+      required: true
+  - type: input
+    id: windows
+    attributes:
+      label: Windows version
+      placeholder: "Windows 11 23H2 x64"
+    validations:
+      required: true
+  - type: dropdown
+    id: mode
+    attributes:
+      label: Output mode
+      options:
+        - Safe window
+        - RTSS
+        - Auto
+        - Not sure
+    validations:
+      required: true
+  - type: dropdown
+    id: player
+    attributes:
+      label: Player
+      multiple: true
+      options:
+        - AIMP
+        - Quod Libet with the Now Playing Export plugin
+        - Quod Libet without the plugin
+        - Media flyout (SMTC) app, e.g. a browser or Spotify
+  - type: input
+    id: game
+    attributes:
+      label: Game and display mode
+      description: Name, graphics API if you know it, and fullscreen / borderless / windowed
+      placeholder: "Dead Cells, OpenGL, borderless"
+  - type: input
+    id: rtss
+    attributes:
+      label: RTSS version (if RTSS is involved)
+      placeholder: "7.3.5"
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened, and what you expected
+      description: Steps to reproduce help a lot.
+    validations:
+      required: true
+  - type: textarea
+    id: log
+    attributes:
+      label: Log
+      description: |
+        `nowplaying_osd.log` sits next to `config.ini` (tray menu → **Open log**).
+        Running with `--debug` gives more detail. Paste the relevant part or attach the file.
+      render: text
+  - type: textarea
+    id: config
+    attributes:
+      label: config.ini changes
+      description: Only the settings you changed from the defaults, if any.
+      render: ini
