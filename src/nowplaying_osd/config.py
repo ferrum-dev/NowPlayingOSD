@@ -192,6 +192,9 @@ class GameOverride:
     exe: str
     layout_keys: dict = field(default_factory=dict)  # raw strings from the section
     mode: str = ""
+    # The section name as written ("game: Foo.exe"): saving goes back into it. A rebuilt
+    # "game:foo.exe" would add a second section that overrides this one, mode included.
+    section: str = ""
 
 
 @dataclass
@@ -313,6 +316,28 @@ def _unescape(text):
     return text.replace("\\n", "\n")
 
 
+class _FormatFields(dict):
+    """Unknown fields are empty, as in the overlay itself (app.format_track)."""
+
+    def __missing__(self, key):
+        return ""
+
+
+FORMAT_SAMPLE = {"title": "Title", "album": "Album", "artist": "Artist", "position": "1:23",
+                 "length": "3:45", "time": "1:23 / 3:45"}
+
+
+def _format(text, key):
+    """A format string, checked now: a broken one would fail on every track."""
+    fmt = _unescape(text)
+    try:
+        fmt.format_map(_FormatFields(FORMAT_SAMPLE))
+    except (ValueError, TypeError, AttributeError, IndexError, KeyError) as e:
+        raise ConfigError("%s: bad format %r (%s). Available: {title} {album} {artist} "
+                          "{time} {position} {length}" % (key, text, e)) from None
+    return fmt
+
+
 def _parse_layout(sect, base=None, where="[layout]"):
     base = base or Layout()
     get = sect.get
@@ -356,8 +381,8 @@ def parse(text, path=""):
 
     cfg = Config(
         players=players,
-        format_playing=_unescape(g["format_playing"]),
-        format_paused=_unescape(g["format_paused"]),
+        format_playing=_format(g["format_playing"], "[general] format_playing"),
+        format_paused=_format(g["format_paused"], "[general] format_paused"),
         show_when_paused=_bool(g["show_when_paused"], "[general] show_when_paused"),
         show_when_stopped=_bool(g["show_when_stopped"], "[general] show_when_stopped"),
         hide_paused_browser=_bool(g["hide_paused_browser"], "[general] hide_paused_browser"),
@@ -407,7 +432,7 @@ def parse(text, path=""):
             raise ConfigError("[%s] mode: allowed values are rtss / window, not %r" % (name, mode))
         layout_keys = {k: v for k, v in sect.items()
                        if k in ("position", "offset_x", "offset_y", "x", "y", "align")}
-        game = GameOverride(exe=exe, layout_keys=layout_keys, mode=mode)
+        game = GameOverride(exe=exe, layout_keys=layout_keys, mode=mode, section=name)
         _parse_layout(layout_keys, base=cfg.layout, where="[%s]" % name)  # validation
         cfg.games[exe.lower()] = game
     return cfg
@@ -483,7 +508,7 @@ def set_values_in_text(text, section, values):
         if m:
             if start is not None and end is None:
                 end = i
-            if m.group("name").strip().lower() == section.lower():
+            if m.group("name").strip().lower() == section.strip().lower():
                 start, end = i, None
             continue
         if start is not None and end is None:
@@ -529,7 +554,7 @@ def save_layout(cfg, layout, exe=None):
     """Saves the layout: to [game:<exe>] if that section exists, otherwise to [layout]."""
     game = cfg.games.get((exe or "").lower())
     if game:
-        section = "game:%s" % game.exe
+        section = game.section or "game:%s" % game.exe
         values = {k: v for k, v in layout_to_values(layout).items()
                   if k in ("position", "offset_x", "offset_y") or layout.position == "custom"}
         save_values(cfg.path, section, values)

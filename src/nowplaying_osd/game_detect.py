@@ -124,8 +124,11 @@ def looks_like_game(exe, fullscreen, rtss_3d, known=()):
 
 
 def foreground(own_pid=None, monitor_choice="game", rtss_3d_pids=frozenset(), known=()):
-    """Target for the foreground window.
+    """Target for the foreground window, or None if it is one of our own windows.
 
+    Our own window is in front while the tray menu is open (pystray makes its window the
+    foreground one to show the menu): the caller keeps the target it had, so tray actions
+    apply to the game the user came from, on that game's monitor.
     rtss_3d_pids: processes RTSS attached to as 3D apps;
     known: exes from [game:...] sections and config.ini lists (always games)."""
     own_pid = own_pid or os.getpid()
@@ -136,11 +139,12 @@ def foreground(own_pid=None, monitor_choice="game", rtss_3d_pids=frozenset(), kn
     wrect = (0, 0, 0, 0)
     if hwnd:
         user32.GetWindowThreadProcessId(hwnd, ctypes.byref(pid))
-        if pid.value != own_pid:
-            exe_path = win32.process_exe(pid.value) or ""
-            exe = win32.exe_name(exe_path)
-            if exe in SHELL_EXES:
-                exe = exe_path = ""
+        if pid.value == own_pid:
+            return None
+        exe_path = win32.process_exe(pid.value) or ""
+        exe = win32.exe_name(exe_path)
+        if exe in SHELL_EXES:
+            exe = exe_path = ""
         r = wt.RECT()
         if user32.GetClientRect(hwnd, ctypes.byref(r)):
             cw, ch = r.right - r.left, r.bottom - r.top

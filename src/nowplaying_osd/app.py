@@ -47,7 +47,7 @@ def format_track(cfg, track, now=None):
     fields = _SafeDict(track.fields(now))
     try:
         text = fmt.format_map(fields)
-    except (ValueError, IndexError, AttributeError):
+    except Exception:  # config.parse checks the format; this must never stop the main loop
         text = "{title}\n{album}".format_map(fields)
     lines = [ln.rstrip() for ln in text.split("\n") if ln.strip()]
     return "\n".join(lines) or None
@@ -356,8 +356,10 @@ class Engine:
             try:
                 from .outputs.rtss import read_3d_pids
                 known = set(self.cfg.games) | self.cfg.window_for | self.cfg.rtss_for
-                self.target = game_detect.foreground(monitor_choice=self.cfg.window["monitor"],
-                                                     rtss_3d_pids=read_3d_pids(), known=known)
+                target = game_detect.foreground(monitor_choice=self.cfg.window["monitor"],
+                                                rtss_3d_pids=read_3d_pids(), known=known)
+                if target is not None:  # None: the tray menu is open, keep the game we had
+                    self.target = target
             except OSError as e:
                 log.debug("game_detect: %s", e)
             self._note_game()

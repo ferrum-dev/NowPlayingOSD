@@ -2,6 +2,11 @@
 
 ## [Unreleased]
 
+### Fixed
+- Tray menu: **Position** and turning drag mode off apply to the game you came from: its `[game:...]` section and its monitor. Before, the open menu counted as "no game", so they changed the global `[layout]`, and a position dragged on a second monitor was saved against the first one.
+- config.ini: a broken `format_playing` / `format_paused` (like `{title[x]}` or `{title`) is reported as a config error. Before, some of them stopped the overlay and filled the log with an error every second.
+- Saving a position into a game section written as `[game: Game.exe]` (with a space) no longer adds a second `[game:Game.exe]` section, which overrode the first one and dropped its `mode`.
+
 ## [0.1.2] — 2026-12-16
 
 The app itself is unchanged; this release fixes the zip contents and the documentation.

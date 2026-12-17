@@ -86,6 +86,12 @@ def test_forced_mode():
     "[general]\naimp_interval = inf\n",
     "[layout]\noffset_x = inf\n",
     "[game:x.exe]\noffset_y = nan%\n",
+    # broken formats would fail on every track (TypeError used to stop the main loop)
+    "[general]\nformat_playing = {title[x]}\n",
+    "[general]\nformat_paused = {title\n",
+    "[general]\nformat_playing = {0}\n",
+    "[general]\nformat_playing = {title.nope}\n",
+    "[general]\nformat_playing = {title:d}\n",
 ])
 def test_errors(text):
     with pytest.raises(C.ConfigError):
@@ -129,6 +135,21 @@ def test_save_layout_to_game_section(tmp_path):
     assert again.layout_for("g.exe").offset_x.value == 40
 
 
+def test_save_layout_keeps_the_game_section_as_written(tmp_path):
+    """[game: G.exe] (space, case): the layout goes into that section, no second one."""
+    path = str(tmp_path / "config.ini")
+    with open(path, "w", encoding="utf-8") as f:
+        f.write(C.DEFAULT_INI + "\n[game: G.exe]\nmode = rtss\nposition = top-left\n")
+    cfg = C.load(path)
+    C.save_layout(cfg, C.Layout(position="bottom-left", offset_x=C.Offset(30)), exe="g.exe")
+    text = open(path, encoding="utf-8").read()
+    assert sum(ln.startswith("[game") for ln in text.splitlines()) == 1
+    again = C.load(path)
+    assert again.mode_for("g.exe") == "rtss"
+    assert again.layout_for("g.exe").position == "bottom-left"
+    assert again.layout_for("g.exe").offset_x.value == 30
+
+
 def test_format_track():
     from nowplaying_osd.app import format_track
     from nowplaying_osd.players.base import Track
@@ -139,8 +160,11 @@ def test_format_track():
     assert format_track(cfg, None) is None
     hide = C.parse("[general]\nshow_when_paused = no\n")
     assert format_track(hide, Track("T", state="paused")) is None
-    odd = C.parse("[general]\nformat_playing = {artist} - {title} {nope} {0}\n")
-    assert format_track(odd, Track("T", "A", "R")) == "T\nA"
+    unknown = C.parse("[general]\nformat_playing = {artist} - {title} {nope}\n")
+    assert format_track(unknown, Track("T", "A", "R")) == "R - T"
+    # parse rejects these; if one gets through anyway, fall back instead of failing each tick
+    for bad in ("{0}", "{title[x]}", "{title", "{title.nope}"):
+        assert format_track(replace(cfg, format_playing=bad), Track("T", "A")) == "T\nA"
     custom = C.parse("[general]\nformat_playing = {artist} — {title}\n")
     assert format_track(custom, Track("T", "A", "R")) == "R — T"
 
@@ -277,6 +301,35 @@ def test_last_game_survives_leaving_the_game(tmp_path):
     eng.target = Target(exe="", is_game=False)  # tray menu open, desktop
     eng._note_game()
     assert eng.last_game == "g.exe"
+
+
+def test_tray_menu_keeps_the_game_as_target(tmp_path, monkeypatch):
+    """The open tray menu is our own foreground window: tray actions still apply to the game
+    (its [game:] section, its monitor), not to the global [layout]."""
+    from nowplaying_osd import game_detect, win32
+    from nowplaying_osd.outputs import rtss
+    from nowplaying_osd.outputs.base import Target
+    path = str(tmp_path / "config.ini")
+    with open(path, "w", encoding="utf-8") as f:
+        f.write(C.DEFAULT_INI + "\n[game:g.exe]\nposition = top-left\n")
+    eng = _output_engine(path, "g.exe")
+    eng.target = Target(exe="g.exe", is_game=True, monitor=(1920, 0, 3840, 1080))
+    eng._target_time = 0.0
+    monkeypatch.setattr(win32, "IS_WINDOWS", True)
+    monkeypatch.setattr(rtss, "read_3d_pids", lambda: frozenset())
+    monkeypatch.setattr(game_detect, "foreground", lambda **_kw: None)  # tray menu in front
+    eng._detect(1.0)
+    assert eng.target.exe == "g.exe" and eng.target.monitor == (1920, 0, 3840, 1080)
+
+    eng.handle(("set_position", "bottom-left"))
+    again = C.load(path)
+    assert again.layout_for("g.exe").position == "bottom-left"
+    assert again.layout.position == "top-right"
+
+    desktop = Target(exe="", is_game=False)
+    monkeypatch.setattr(game_detect, "foreground", lambda **_kw: desktop)
+    eng._detect(2.0)
+    assert eng.target is desktop
 
 
 class _StubPlayer:
