@@ -58,6 +58,9 @@ def _number(value):
         return 0.0
 
 
+_NO_STATE = object()
+
+
 class PluginDisabled(ValueError):
     """The plugin is off (last write has "enabled": false): read the current file."""
 
@@ -124,6 +127,26 @@ class QuodLibetPlayer(Player):
         self._current = _FileCache()
         self._proc = (0.0, False)
         self.last_source = ""  # "plugin" / "current", for the log and hints
+        # The plugin's last state before it was disabled: Track, None (stopped)
+        # or _NO_STATE (never seen, or it was playing).
+        self._plugin_last = _NO_STATE
+
+    def _after_disable(self, json_path, current_mtime):
+        """The plugin was just turned off. The current file knows nothing about pause,
+        so a paused or stopped song would show up as playing. Keep the plugin's last
+        paused / stopped state until current changes (a new song started).
+        Returns that state, or _NO_STATE to read current."""
+        last = self._plugin_last
+        if last is _NO_STATE or (last is not None and not last.paused):
+            return _NO_STATE
+        try:
+            disabled_at = os.stat(json_path).st_mtime
+        except OSError:
+            return _NO_STATE
+        if current_mtime and current_mtime > disabled_at:
+            self._plugin_last = _NO_STATE  # a new song: from now on current is right
+            return _NO_STATE
+        return last
 
     def _running(self):
         if not self.check_process or not win32.IS_WINDOWS:
@@ -145,6 +168,7 @@ class QuodLibetPlayer(Player):
 
     def poll(self):
         if not self._running():
+            self._plugin_last = _NO_STATE
             return None
         json_path = self.json_path or self._find(JSON_NAME)
         current_path = self._find("current")
@@ -156,6 +180,12 @@ class QuodLibetPlayer(Player):
         if json_path:
             try:
                 track, json_mtime = self._json.get(json_path, parse_plugin_json)
+            except PluginDisabled:
+                held = self._after_disable(json_path, current_mtime)
+                if held is not _NO_STATE:
+                    self.last_source = "plugin"
+                    return held
+                track = json_mtime = None
             except ValueError:
                 track = json_mtime = None  # file being written or broken: use current
             if json_mtime is not None and not (
@@ -164,7 +194,8 @@ class QuodLibetPlayer(Player):
                 # "paused" without current: QL stopped completely (end of playlist, exit),
                 # and then it deletes current. The plugin itself recognizes the Stop button.
                 if track is not None and track.paused and current_path is None:
-                    return None
+                    track = None
+                self._plugin_last = track
                 return track
 
         self.last_source = "current" if current else ""

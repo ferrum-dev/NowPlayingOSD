@@ -12,7 +12,7 @@ body:
     attributes:
       label: Now Playing OSD version
       description: "From the release you downloaded, or `NowPlayingOSD.exe --version`"
-      placeholder: "0.1.5"
+      placeholder: "0.1.6"
     validations:
       required: true
   - type: input

@@ -166,6 +166,39 @@ def test_ql_plugin_disabled_mid_song_uses_current(ql_dir):
     assert p.last_source == "current"
 
 
+def test_ql_plugin_disabled_while_paused_stays_paused(ql_dir):
+    # the current file knows nothing about pause: a paused song mustn't come back as playing
+    _touch(ql_dir / "current", CURRENT, 1000)
+    _touch(ql_dir / "now_playing.json", '{"state": "paused", "title": "J"}', 1005)
+    p = ql.QuodLibetPlayer(check_process=False)
+    assert p.poll().state == PAUSED
+    _touch(ql_dir / "now_playing.json", '{"state": "stopped", "enabled": false}', 1010)
+    t = p.poll()
+    assert (t.title, t.state) == ("J", PAUSED)
+    # a new song started: current is right again
+    _touch(ql_dir / "current", CURRENT, 1020)
+    t = p.poll()
+    assert (t.title, t.state, p.last_source) == ("Песня", PLAYING, "current")
+
+
+def test_ql_plugin_disabled_while_stopped_stays_hidden(ql_dir):
+    _touch(ql_dir / "current", CURRENT, 1000)
+    _touch(ql_dir / "now_playing.json", '{"state": "stopped", "enabled": true}', 1005)
+    p = ql.QuodLibetPlayer(check_process=False)
+    assert p.poll() is None
+    _touch(ql_dir / "now_playing.json", '{"state": "stopped", "enabled": false}', 1010)
+    assert p.poll() is None
+
+
+def test_ql_plugin_disabled_while_playing_uses_current(ql_dir):
+    _touch(ql_dir / "current", CURRENT, 1000)
+    _touch(ql_dir / "now_playing.json", '{"state": "playing", "title": "J"}', 1005)
+    p = ql.QuodLibetPlayer(check_process=False)
+    assert p.poll().title == "J"
+    _touch(ql_dir / "now_playing.json", '{"state": "stopped", "enabled": false}', 1010)
+    assert p.poll().title == "Песня"
+
+
 def test_ql_stop_detected_by_missing_current(ql_dir):
     # after Stop the plugin leaves "paused" and QL deletes current
     _touch(ql_dir / "now_playing.json", '{"state": "paused", "title": "J"}', 1000)

@@ -2,6 +2,11 @@
 
 ## [Unreleased]
 
+## [0.1.6] — 2026-12-17
+
+### Fixed
+- Quod Libet: with `show_when_paused = no`, a paused song came back on screen when the Now Playing Export plugin was turned off (or Quod Libet turned it off itself). The app then reads the `current` file, which knows nothing about pause. Now a paused or stopped song stays as it was until the next song starts.
+
 ## [0.1.5] — 2026-12-17
 
 ### Fixed
