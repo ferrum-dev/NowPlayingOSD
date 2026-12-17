@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [0.1.3] — 2026-12-17
+
 ### Fixed
 - Tray menu: **Position** and turning drag mode off apply to the game you came from: its `[game:...]` section and its monitor. Before, the open menu counted as "no game", so they changed the global `[layout]`, and a position dragged on a second monitor was saved against the first one.
 - config.ini: a broken `format_playing` / `format_paused` (like `{title[x]}` or `{title`) is reported as a config error. Before, some of them stopped the overlay and filled the log with an error every second.
@@ -74,7 +76,8 @@ First version of the project (from the `now_playing_osd.py` draft).
 - Only part of the OSD entry was released on exit.
 - `tasklist` replaced with `CreateToolhelp32Snapshot` (faster, no child processes).
 
-[Unreleased]: https://github.com/ferrum-dev/NowPlayingOSD/compare/v0.1.2...HEAD
+[Unreleased]: https://github.com/ferrum-dev/NowPlayingOSD/compare/v0.1.3...HEAD
+[0.1.3]: https://github.com/ferrum-dev/NowPlayingOSD/compare/v0.1.2...v0.1.3
 [0.1.2]: https://github.com/ferrum-dev/NowPlayingOSD/compare/v0.1.1...v0.1.2
 [0.1.1]: https://github.com/ferrum-dev/NowPlayingOSD/compare/v0.1.0...v0.1.1
 [0.1.0]: https://github.com/ferrum-dev/NowPlayingOSD/releases/tag/v0.1.0
