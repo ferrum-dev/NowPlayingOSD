@@ -2,6 +2,14 @@
 
 ## [Unreleased]
 
+## [0.1.5] — 2026-12-17
+
+### Fixed
+- RTSS: Cyrillic titles were cut off at the end once the overlay had an offset from the edge (after moving it with Ctrl+Alt+arrow keys, for example). The text area was measured before transliteration, which makes one letter up to four (щ → shch).
+- config.ini written as `key: value` (configparser allows it) broke on the first save from the tray or a hotkey: a second `key = ...` line was added, and the file no longer loaded. Such lines are now updated in place.
+- After closing and reopening AIMP or Quod Libet, the song from its last session no longer comes back as "now playing". Likewise, a song stopped in AIMP no longer reappears when a browser video (or another SMTC player) ends.
+- `[quodlibet] json_path` expands `~` as well as `%APPDATA%`-style variables, so a `~` path written the same way in the Quod Libet plugin settings points to the same file.
+
 ## [0.1.4] — 2026-12-17
 
 ### Fixed
