@@ -17,6 +17,10 @@ RTSS_MESSAGES = {
 }
 
 CONFIG_ERROR = "Error in config.ini: %s. Keeping the previous settings."
+SAVE_ERROR = "Could not save config.ini: %s. The change is not applied."
+WINDOW_FAILED = ("Could not create the safe window, so the text is not shown. Switch Output "
+                 "mode to RTSS in the tray menu, and attach the log (tray: Open log) to a bug "
+                 "report.")
 ALREADY_RUNNING = "Now Playing OSD is already running (see the tray icon)."
 
 

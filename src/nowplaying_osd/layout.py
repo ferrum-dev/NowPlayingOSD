@@ -8,7 +8,7 @@ our own string is positioned with RTSS hypertext tags:
                 6 bottom-left, 7 bottom-center, 8 bottom-right);
   <E=-w,-h>  : layer size in characters; without it margins clip the text;
   <M=l,t,r,b> : layer margins in zoomed pixels, used for the offset from the edge;
-  <P=x,y>    : absolute position in zoomed pixels from the top-left corner (custom).
+  <P=x,y><Lk> : absolute position in zoomed pixels from the top-left corner (custom).
 Syntax taken from the SDK (RTSSSharedMemorySample) and OverlayEditor format strings.
 Window: normal screen coordinates.
 """
@@ -112,7 +112,9 @@ def rtss_position_tags(layout, client_size=(0, 0), layer=0, text=""):
     """Position tags for RTSS. client_size is the game's client area (for percentages)."""
     cw, ch = client_size
     if layout.position == "custom":
-        return "<P=%d,%d>" % (max(0, layout.x), max(0, layout.y))
+        # own layer, as for the presets: without it the text joins whatever layer another
+        # client left open and takes its size and background
+        return "<P=%d,%d><L%d>" % (max(0, layout.x), max(0, layout.y), layer)
     horiz, vert = anchors(layout.position)
     tags = "<P%d><L%d>" % (STICKY_INDEX[layout.position], layer)
     ox = layout.offset_x.to_px(cw) if (cw or not layout.offset_x.percent) else 0

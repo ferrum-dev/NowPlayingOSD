@@ -155,7 +155,7 @@ Hotkey changes in a game with such a section are saved to that section, otherwis
 The app never changes RTSS global settings, so MSI Afterburner keeps working. It places its own text with hypertext tags:
 - a "sticky" layer `<P2><Ln>` (P0–P8 is a 3×3 grid);
 - offsets via a layer extent `<E=…>` plus margins `<M=…>` (margins alone clip the text);
-- `<P=x,y>` for custom coordinates.
+- `<P=x,y><Ln>` for custom coordinates.
 
 RTSS concatenates every client's text into one hypertext. So the app picks a layer number above the highest one used by other clients (an OverlayEditor preset uses layers 0–43). Otherwise the text lands inside someone else's layer and disappears.
 

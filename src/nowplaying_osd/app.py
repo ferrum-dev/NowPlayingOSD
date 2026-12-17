@@ -449,7 +449,8 @@ class Engine:
                 win.hide()
             else:
                 win.show(text or "Now Playing OSD", layout, target)
-            self._set_status("")
+            # no window (CreateWindowEx failed): nothing is ever shown, so say it
+            self._set_status("" if win.hwnd else errors.WINDOW_FAILED)
 
     def _scaler_state(self, now, target):
         """Lossless Scaling (see scalers.py) → (window to put the safe window under or 0,
@@ -528,13 +529,30 @@ class Engine:
             except Exception:
                 log.exception("action %r", action)
 
+    def _save_failed(self, e):
+        """config.ini can't be written (read-only, locked): say so, not just in the log."""
+        msg = errors.SAVE_ERROR % e
+        log.error(msg)
+        self.notify(msg)
+
     def _save_layout(self, layout):
         try:
             cfgmod.save_layout(self.cfg, layout, self.target.exe)
             self._config_mtime = self._mtime()
         except OSError as e:
-            log.error("could not save config.ini: %s", e)
+            self._save_failed(e)
         self._rtss_key = self._window_key = None
+
+    def _save_values(self, section, values):
+        """Writes keys from a tray action and applies them. False if config.ini can't be written."""
+        try:
+            cfgmod.save_values(self.cfg.path, section, values)
+        except OSError as e:
+            self._save_failed(e)
+            return False
+        self.reload_config()
+        self._config_mtime = self._mtime()
+        return True
 
     def handle(self, action):
         """action: str or (str, argument)."""
@@ -556,25 +574,16 @@ class Engine:
         elif name == "drag_mode":
             self._toggle_drag()
         elif name == "set_mode":
-            cfgmod.save_values(self.cfg.path, "output", {"mode": arg})
-            self.reload_config()
-            self._config_mtime = self._mtime()
+            self._save_values("output", {"mode": arg})
         elif name == "set_hide_browser":
-            cfgmod.save_values(self.cfg.path, "general", {"hide_browser": "yes" if arg else "no"})
-            self.reload_config()
-            self._config_mtime = self._mtime()
+            self._save_values("general", {"hide_browser": "yes" if arg else "no"})
         elif name == "set_hide_not_playing":
             show = "no" if arg else "yes"
-            cfgmod.save_values(self.cfg.path, "general",
-                               {"show_when_paused": show, "show_when_stopped": show})
-            self.reload_config()
-            self._config_mtime = self._mtime()
+            self._save_values("general", {"show_when_paused": show, "show_when_stopped": show})
         elif name == "toggle_not_game":
             games = self.cfg.not_games ^ {arg}
-            cfgmod.save_values(self.cfg.path, "output", {"not_games": ", ".join(sorted(games))})
-            self.reload_config()
-            self._config_mtime = self._mtime()
-            log.info("%s: %s", arg, "hide" if arg in games else "show")
+            if self._save_values("output", {"not_games": ", ".join(sorted(games))}):
+                log.info("%s: %s", arg, "hide" if arg in games else "show")
         elif name == "reload":
             self.reload_config()
         self._fire()

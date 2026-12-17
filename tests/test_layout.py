@@ -67,7 +67,8 @@ def test_rtss_tags_percent_without_size_ignored():
 
 
 def test_rtss_tags_custom():
-    assert L.rtss_position_tags(Layout(position="custom", x=40, y=-3)) == "<P=40,0>"
+    assert L.rtss_position_tags(Layout(position="custom", x=40, y=-3)) == "<P=40,0><L0>"
+    assert L.rtss_position_tags(Layout(position="custom", x=5, y=6), layer=44) == "<P=5,6><L44>"
 
 
 def test_style_tags():

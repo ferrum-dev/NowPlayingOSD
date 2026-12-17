@@ -206,6 +206,12 @@ def test_hide_browser_option():
     assert C.parse("[general]\nhide_browser = yes\n").hide_browser is True
 
 
+def test_repeated_player_and_negative_rtss_size():
+    cfg = C.parse("[general]\nplayers = aimp, AIMP, smtc, aimp\n[rtss]\nsize = -5\n")
+    assert cfg.players == ("aimp", "smtc")
+    assert cfg.rtss_size == 0
+
+
 def test_not_games_option():
     assert C.parse("").not_games == frozenset()
     cfg = C.parse("[output]\nnot_games = Photoshop.exe, a.exe\n")
@@ -214,6 +220,7 @@ def test_not_games_option():
 
 class _StubOutput:
     drag_mode = False
+    hwnd = 1
 
     def __init__(self):
         self.shown = None
@@ -330,6 +337,34 @@ def test_tray_menu_keeps_the_game_as_target(tmp_path, monkeypatch):
     monkeypatch.setattr(game_detect, "foreground", lambda **_kw: desktop)
     eng._detect(2.0)
     assert eng.target is desktop
+
+
+def test_tray_save_failure_is_reported(tmp_path, monkeypatch):
+    """A read-only config.ini: the tray says the change didn't happen (not only the log)."""
+    from nowplaying_osd import app
+    eng = _output_engine(str(tmp_path / "config.ini"), "g.exe")
+    notes = []
+    eng.notify = notes.append
+
+    def fail(*_a):
+        raise PermissionError("read-only")
+
+    monkeypatch.setattr(app.cfgmod, "save_values", fail)
+    eng.handle(("set_mode", "rtss"))
+    assert eng.cfg.output_mode == "window"
+    assert len(notes) == 1 and "Could not save config.ini" in notes[0]
+    eng.handle(("set_position", "bottom-left"))
+    assert len(notes) == 2 and eng.cfg.layout.position == "top-right"
+
+
+def test_missing_safe_window_is_reported(tmp_path):
+    from nowplaying_osd import errors
+    eng = _output_engine(str(tmp_path / "config.ini"), "g.exe")
+    notes = []
+    eng.notify = notes.append
+    eng._window.hwnd = None  # CreateWindowEx failed
+    eng._output(1.0)
+    assert eng.status == errors.WINDOW_FAILED and notes == [errors.WINDOW_FAILED]
 
 
 class _StubPlayer:

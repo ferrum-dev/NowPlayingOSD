@@ -166,7 +166,11 @@ class WindowOutput(Output):
               | WS_EX_TOPMOST)
         self.hwnd = user32.CreateWindowExW(ex, CLASS_NAME, "Now Playing OSD", WS_POPUP,
                                            0, 0, 1, 1, None, None, hinst, None)
+        if not self.hwnd:
+            log.error("CreateWindowEx failed: error %d", ctypes.get_last_error())
         self._ready.set()
+        if not self.hwnd:
+            return  # no window, no messages to wait for
         msg = wt.MSG()
         while user32.GetMessageW(ctypes.byref(msg), None, 0, 0) > 0:
             user32.TranslateMessage(ctypes.byref(msg))

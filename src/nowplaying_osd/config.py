@@ -373,7 +373,8 @@ def parse(text, path=""):
 
     g, o, r, w, h, q = (p["general"], p["output"], p["rtss"], p["window"], p["hotkeys"],
                         p["quodlibet"])
-    players = tuple(x.lower() for x in _list(g["players"]))
+    # a repeated name is dropped: the engine keeps per-player state by name
+    players = tuple(dict.fromkeys(x.lower() for x in _list(g["players"])))
     for name in players:
         if name not in PLAYERS:
             raise ConfigError("[general] players: unknown player %r (available: %s)"
@@ -399,7 +400,7 @@ def parse(text, path=""):
         layout=_parse_layout(p["layout"]),
         rtss_position_tags=_bool(r["position_tags"], "[rtss] position_tags"),
         rtss_color=_color(r["color"], "[rtss] color"),
-        rtss_size=_int(r["size"], "[rtss] size"),
+        rtss_size=max(0, _int(r["size"], "[rtss] size")),  # <S=-5> makes no sense
         window={
             "font": w["font"].strip() or "Segoe UI",
             "font_size": _int(w["font_size"], "[window] font_size", 18),
