@@ -2,6 +2,11 @@
 
 ## [Unreleased]
 
+## [0.1.7] — 2026-12-17
+
+### Fixed
+- Quod Libet: the 0.1.6 fix didn't cover the app being started after the plugin was turned off: the song from the `current` file still showed as playing. Now, until the next song starts, it counts as paused (with `show_when_paused = no` it's hidden).
+
 ## [0.1.6] — 2026-12-17
 
 ### Fixed

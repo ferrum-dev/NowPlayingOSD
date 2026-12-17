@@ -158,12 +158,17 @@ def test_smtc_app_name():
     assert app_name("") == "SMTC"
 
 
-def test_ql_plugin_disabled_mid_song_uses_current(ql_dir):
+def test_ql_plugin_off_before_start_shows_current_as_paused(ql_dir):
+    # the state at the moment the plugin went off is unknown: don't claim "playing"
     _touch(ql_dir / "current", CURRENT, 1000)
     _touch(ql_dir / "now_playing.json", '{"state": "stopped", "enabled": false}', 1005)
     p = ql.QuodLibetPlayer(check_process=False)
-    assert p.poll().title == "Песня"
-    assert p.last_source == "current"
+    t = p.poll()
+    assert (t.title, t.state) == ("Песня", PAUSED)
+    # a new song after the plugin went off: current is right again
+    _touch(ql_dir / "current", CURRENT, 1010)
+    t = p.poll()
+    assert (t.title, t.state, p.last_source) == ("Песня", PLAYING, "current")
 
 
 def test_ql_plugin_disabled_while_paused_stays_paused(ql_dir):

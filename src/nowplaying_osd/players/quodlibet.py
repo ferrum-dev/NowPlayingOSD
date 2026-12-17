@@ -12,6 +12,7 @@
 import json
 import os
 import time
+from dataclasses import replace
 
 from .. import win32
 from .base import PAUSED, PLAYING, Player, Track, title_from_filename, wall_to_monotonic
@@ -131,21 +132,25 @@ class QuodLibetPlayer(Player):
         # or _NO_STATE (never seen, or it was playing).
         self._plugin_last = _NO_STATE
 
-    def _after_disable(self, json_path, current_mtime):
-        """The plugin was just turned off. The current file knows nothing about pause,
-        so a paused or stopped song would show up as playing. Keep the plugin's last
-        paused / stopped state until current changes (a new song started).
-        Returns that state, or _NO_STATE to read current."""
-        last = self._plugin_last
-        if last is _NO_STATE or (last is not None and not last.paused):
-            return _NO_STATE
+    def _after_disable(self, json_path, current, current_mtime):
+        """The plugin is off. The current file knows nothing about pause, so a paused
+        or stopped song would show up as playing. Until current changes (a new song
+        started), keep the plugin's last state; if it is unknown (the app started after
+        the plugin went off), show the song from current as paused.
+        Returns the track, or _NO_STATE to read current as it is."""
         try:
             disabled_at = os.stat(json_path).st_mtime
         except OSError:
             return _NO_STATE
-        if current_mtime and current_mtime > disabled_at:
+        if not current or (current_mtime and current_mtime > disabled_at):
             self._plugin_last = _NO_STATE  # a new song: from now on current is right
             return _NO_STATE
+        last = self._plugin_last
+        if last is _NO_STATE:
+            track = track_from_current(current)
+            return replace(track, state=PAUSED) if track else None
+        if last is not None and not last.paused:
+            return _NO_STATE  # it was playing: current is right
         return last
 
     def _running(self):
@@ -181,7 +186,7 @@ class QuodLibetPlayer(Player):
             try:
                 track, json_mtime = self._json.get(json_path, parse_plugin_json)
             except PluginDisabled:
-                held = self._after_disable(json_path, current_mtime)
+                held = self._after_disable(json_path, current, current_mtime)
                 if held is not _NO_STATE:
                     self.last_source = "plugin"
                     return held
