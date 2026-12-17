@@ -419,7 +419,8 @@ def parse(text, path=""):
         hotkey_step=max(1, _int(h["step"], "[hotkeys] step", 10)),
         ql_check_process=_bool(q["check_process"], "[quodlibet] check_process"),
         ql_exe=q["exe"].strip() or "quodlibet.exe",
-        ql_json_path=os.path.expandvars(q["json_path"].strip()),
+        # %APPDATA% and ~ (the Quod Libet plugin expands ~ in its own path setting)
+        ql_json_path=os.path.expanduser(os.path.expandvars(q["json_path"].strip())),
         path=path,
     )
 
@@ -492,7 +493,9 @@ def load(path=None):
 # ---------- targeted file edits that keep comments ----------
 
 _SECTION_RE = re.compile(r"^\s*\[(?P<name>[^\]]+)\]\s*$")
-_KEY_RE = re.compile(r"^(?P<indent>\s*)(?P<key>[^;#=\s][^=]*?)\s*=")
+# "key = value" and "key: value": configparser reads both, so a missed "key: value" line
+# would get a second "key = ..." line, and the file would no longer load (duplicate key)
+_KEY_RE = re.compile(r"^(?P<indent>\s*)(?P<key>[^;#=:\s][^=:]*?)\s*[=:]")
 
 
 def set_values_in_text(text, section, values):

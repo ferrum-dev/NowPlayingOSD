@@ -341,11 +341,18 @@ class Engine:
             results.append(result)
         chosen = choose_track(results)
         for p, result in zip(self._players, results):
-            if result is chosen and chosen is not None and p.name != "smtc":
-                self._last_played = (p.name, chosen)
+            if result is chosen and chosen is not None:
+                # SMTC isn't held after a stop; a song from it still ends the held one,
+                # or a song stopped in AIMP would come back when a browser video ends
+                self._last_played = (p.name, chosen) if p.name != "smtc" else (None, None)
         name, last = self._last_played
         player = next((p for p in self._players if p.name == name), None)
-        return hold_track(chosen, last, player, self.cfg.show_when_stopped)
+        held = hold_track(chosen, last, player, self.cfg.show_when_stopped)
+        if held is None:
+            # player closed (or holding is off): forget the song, so reopening the player
+            # later doesn't bring back a song from its last session
+            self._last_played = (None, None)
+        return held
 
     def _detect(self, now):
         if now - self._target_time < TARGET_REFRESH:

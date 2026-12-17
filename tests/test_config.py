@@ -105,6 +105,23 @@ def test_set_values_preserves_comments():
     assert "[rtss]\ncolor =" in out
 
 
+def test_set_values_replaces_colon_keys():
+    # configparser also reads "key: value"; a second "key = ..." line would break the file
+    text = "[layout]\nposition: top-left\noffset_x:5\n"
+    out = C.set_values_in_text(text, "layout", {"position": "bottom-left", "offset_x": "10"})
+    assert out == "[layout]\nposition = bottom-left\noffset_x = 10\n"
+    layout = C.parse(out).layout
+    assert (layout.position, layout.offset_x.value) == ("bottom-left", 10)
+
+
+def test_ql_json_path_expands_home_and_variables(monkeypatch):
+    monkeypatch.setenv("NP_TEST_DIR", "envdir")
+    cfg = C.parse("[quodlibet]\njson_path = ~/np.json\n")
+    assert cfg.ql_json_path == os.path.expanduser("~/np.json") != "~/np.json"
+    cfg = C.parse("[quodlibet]\njson_path = $NP_TEST_DIR/np.json\n")
+    assert cfg.ql_json_path == "envdir/np.json"
+
+
 def test_set_values_adds_section():
     out = C.set_values_in_text("[layout]\nposition = top-right\n", "game:a.exe", {"offset_x": 5})
     assert out.endswith("\n[game:a.exe]\noffset_x = 5\n")
@@ -400,6 +417,33 @@ def test_title_stays_after_stop_until_player_closed():
     assert eng._poll(2.0) is song
     aimp.is_alive = False  # player closed
     assert eng._poll(3.0) is None
+
+
+def test_reopened_player_does_not_bring_back_old_song():
+    from nowplaying_osd.players.base import Track
+    song = Track("Song", source="AIMP")
+    aimp = _StubPlayer("aimp", song)
+    eng = _engine_with([aimp])
+    eng._poll(1.0)
+    aimp.track, aimp.is_alive = None, False  # Stop, then AIMP closed
+    assert eng._poll(2.0) is None
+    aimp.is_alive = True  # opened again later, nothing playing
+    assert eng._poll(3.0) is None
+
+
+def test_song_from_smtc_ends_the_held_song():
+    from nowplaying_osd.players.base import Track
+    song, video = Track("Song"), Track("Video")
+    aimp = _StubPlayer("aimp", song)
+    browser = _StubPlayer("smtc")
+    eng = _engine_with([aimp, browser])
+    eng._poll(1.0)
+    aimp.track = None  # Stop in AIMP: the song is held
+    assert eng._poll(2.0) is song
+    browser.track = video
+    assert eng._poll(3.0) is video
+    browser.track = None  # the video ends: the old AIMP song doesn't come back
+    assert eng._poll(4.0) is None
 
 
 def test_stop_option_off_and_real_track_wins():

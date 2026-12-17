@@ -285,10 +285,14 @@ class RtssOutput(Output):
 
     def build(self, text, layout, target, hdr, info=ForeignInfo()):
         text = escape_text(text)
+        data = self.encoder.encode(text)
         tags = ""
         if self.tag_builder and hdr.supports_tags:
-            tags = self.tag_builder(layout, target, hdr, info.max_layer + 1, text)
-        return tags.encode("ascii") + self.encoder.encode(text)
+            # the layer size (<E>) counts characters: those RTSS gets, not the original ones
+            # (translit makes one Cyrillic letter up to four: щ → shch)
+            tags = self.tag_builder(layout, target, hdr, info.max_layer + 1,
+                                    self.encoder.decode(data))
+        return tags.encode("ascii") + data
 
     def show(self, text, layout, target):
         try:

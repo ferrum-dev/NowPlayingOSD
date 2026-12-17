@@ -192,6 +192,25 @@ def test_foreign_info_and_layer_in_output():
     assert native.build("Кино", Layout(), Target(), hdr, info) == "Кино".encode("cp1251")
 
 
+def test_layer_size_counts_transliterated_text():
+    from nowplaying_osd import layout as L
+    from nowplaying_osd.config import Layout, Offset
+    from nowplaying_osd.outputs.base import Target
+    hdr = R.Header.parse(bytes(make_memory()[0]))
+    seen = []
+
+    def tags(layout, target, h, layer, text):
+        seen.append(text)
+        return L.rtss_position_tags(layout, (1920, 1080), layer, text)
+
+    out = R.RtssOutput(AnsiEncoder(acp=1251), owner=b"Me", tag_builder=tags)
+    layout = Layout(position="top-right", offset_x=Offset(0), offset_y=Offset(10))
+    data = out.build("Щучья жизнь", layout, Target(), hdr)
+    assert seen == ["Shchuchya zhizn"]  # 15 characters on screen, not 11
+    assert data == b"<P2><L0>" + L.rtss_extent(seen[0], 0, 10).encode("ascii") + \
+        b"<M=0,10,0,0>Shchuchya zhizn"
+
+
 def test_app_3d_pids():
     buf, _ = make_memory()
     _, _, app_size, app_off, _ = struct.unpack_from("<5I", buf, 0)
