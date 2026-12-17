@@ -2,9 +2,12 @@
 
 ## [Unreleased]
 
+## [0.1.4] — 2026-12-17
+
 ### Fixed
 - Quod Libet plugin: on Windows a pause or track change could be lost when Now Playing OSD was reading the file at that very moment (a file being read can't be replaced). The plugin now retries for a moment.
 - Quod Libet plugin: a path starting with `~` is expanded to the home folder, and changing the format or pattern in the plugin settings rewrites the file right away.
+- Quod Libet plugin: a stop check queued just before the plugin was turned off no longer writes the file again afterwards.
 
 ## [0.1.3] — 2026-12-17
 
