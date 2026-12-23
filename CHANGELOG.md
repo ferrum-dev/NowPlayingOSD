@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+### Fixed
+- Quod Libet plugin: skipping to the next or previous song wrote "stopped" for a moment before the new song, so the overlay could flicker between tracks. Quod Libet marks a skipped song as "ended, stopped", and the plugin took that for the Stop button. A real stop is still recognized (Stop button, end of the playlist, quitting Quod Libet).
+
 ## [0.1.7] — 2026-12-17
 
 ### Fixed

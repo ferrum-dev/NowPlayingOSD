@@ -1,6 +1,7 @@
 # -*- coding: utf-8 -*-
 import os
 from dataclasses import replace
+from pathlib import Path
 
 import pytest
 
@@ -137,7 +138,7 @@ def test_load_creates_file_and_save_layout(tmp_path):
     again = C.load(path)
     assert again.layout.position == "bottom-center"
     assert str(again.layout.offset_y) == "3%"
-    assert "; Now Playing OSD" in open(path, encoding="utf-8").read()
+    assert "; Now Playing OSD" in Path(path).read_text(encoding="utf-8")
 
 
 def test_save_layout_to_game_section(tmp_path):
@@ -159,7 +160,7 @@ def test_save_layout_keeps_the_game_section_as_written(tmp_path):
         f.write(C.DEFAULT_INI + "\n[game: G.exe]\nmode = rtss\nposition = top-left\n")
     cfg = C.load(path)
     C.save_layout(cfg, C.Layout(position="bottom-left", offset_x=C.Offset(30)), exe="g.exe")
-    text = open(path, encoding="utf-8").read()
+    text = Path(path).read_text(encoding="utf-8")
     assert sum(ln.startswith("[game") for ln in text.splitlines()) == 1
     again = C.load(path)
     assert again.mode_for("g.exe") == "rtss"
