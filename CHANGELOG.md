@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [0.1.8] — 2026-12-23
+
 ### Fixed
 - Quod Libet plugin: skipping to the next or previous song wrote "stopped" for a moment before the new song, so the overlay could flicker between tracks. Quod Libet marks a skipped song as "ended, stopped", and the plugin took that for the Stop button. A real stop is still recognized (Stop button, end of the playlist, quitting Quod Libet).
 
@@ -104,7 +106,12 @@ First version of the project (from the `now_playing_osd.py` draft).
 - Only part of the OSD entry was released on exit.
 - `tasklist` replaced with `CreateToolhelp32Snapshot` (faster, no child processes).
 
-[Unreleased]: https://github.com/ferrum-dev/NowPlayingOSD/compare/v0.1.3...HEAD
+[Unreleased]: https://github.com/ferrum-dev/NowPlayingOSD/compare/v0.1.8...HEAD
+[0.1.8]: https://github.com/ferrum-dev/NowPlayingOSD/compare/v0.1.7...v0.1.8
+[0.1.7]: https://github.com/ferrum-dev/NowPlayingOSD/compare/v0.1.6...v0.1.7
+[0.1.6]: https://github.com/ferrum-dev/NowPlayingOSD/compare/v0.1.5...v0.1.6
+[0.1.5]: https://github.com/ferrum-dev/NowPlayingOSD/compare/v0.1.4...v0.1.5
+[0.1.4]: https://github.com/ferrum-dev/NowPlayingOSD/compare/v0.1.3...v0.1.4
 [0.1.3]: https://github.com/ferrum-dev/NowPlayingOSD/compare/v0.1.2...v0.1.3
 [0.1.2]: https://github.com/ferrum-dev/NowPlayingOSD/compare/v0.1.1...v0.1.2
 [0.1.1]: https://github.com/ferrum-dev/NowPlayingOSD/compare/v0.1.0...v0.1.1
