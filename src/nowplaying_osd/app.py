@@ -227,7 +227,10 @@ class Engine:
         self._config_mtime = self._mtime()
         self._last_errors = {}
         self._last_played = (None, None)  # (player name, its last track)
-        self.last_target = None  # the last game's Target, for describe()
+        self.last_target = None  # the last app's Target (not the desktop), for describe()
+        self.last_status = ""  # the status that went with it
+        self._rtss_game = None  # auto mode: the last game's Target shown through RTSS
+        self._notified = set()  # errors already notified, see _set_status
         self._described = None  # what describe() last said
         self._described_log = None  # the last of those logged
         self.last_game = ""  # for the tray item: an open menu takes the foreground from the game
@@ -401,12 +404,21 @@ class Engine:
         return self.target
 
     def describe(self):
-        """describe_output for the last game: an open tray menu takes the foreground from it."""
-        return describe_output(self.cfg, self.last_target or self.target, self.text, self.track,
-                               self.enabled, self.hidden, self.status)
+        """describe_output for the last app: on the way to the tray menu, the taskbar takes
+        the foreground from it."""
+        target, status = ((self.last_target, self.last_status) if self.last_target
+                          else (self.target, self.status))
+        return describe_output(self.cfg, target, self.text, self.track,
+                               self.enabled, self.hidden, status)
 
     def _note_output(self):
         """Logs the reason the text is or isn't shown, and updates it in the tray menu."""
+        if self.target.exe:
+            self.last_target, self.last_status = self.target, ""
+        last = self.last_target
+        # the status is about the output in use now: for an app with the other one it says nothing
+        if last and self.cfg.choose_mode(last.exe, last.exclusive)[0] == self.mode:
+            self.last_status = self.status
         text = self.describe()
         if text != self._described:
             self._described = text
@@ -417,8 +429,6 @@ class Engine:
             self._fire()
 
     def _note_game(self):
-        if self.target.is_game:
-            self.last_target = self.target
         if self.target.is_game and self.target.exe != self.last_game:
             self.last_game = self.target.exe
             self._fire()
@@ -431,7 +441,10 @@ class Engine:
     def _set_status(self, status):
         if status != self.status:
             self.status = status
-            if status:
+            # the status clears when the user leaves an RTSS game for another app: coming back
+            # to the same error is not news. _output forgets RTSS errors once RTSS works
+            if status and status not in self._notified:
+                self._notified.add(status)
                 log.warning("%s", status)
                 self.notify(status)
             self._fire()
@@ -446,10 +459,29 @@ class Engine:
             except Exception:
                 log.exception("listener")
 
-    def _output(self, now):
+    def _output_target(self):
+        """(Target to show the text over, rtss or window).
+
+        In auto mode an RTSS game keeps its text while another app is in front of it
+        (e.g. a browser on the second monitor), until its window is minimized or closed."""
         target = self.target
-        layout = self.current_layout()
-        mode, _why = self.cfg.choose_mode(target.exe, target.exclusive)
+        mode = self.cfg.choose_mode(target.exe, target.exclusive)[0]
+        if self.cfg.output_mode != "auto":
+            self._rtss_game = None
+        elif target.is_game:
+            self._rtss_game = target if mode == "rtss" else None
+        elif mode == "window" and self._rtss_game is not None:
+            game = self._rtss_game
+            from . import game_detect
+            if (self.cfg.choose_mode(game.exe, game.exclusive)[0] == "rtss"
+                    and game_detect.on_screen(game.hwnd)):
+                return game, "rtss"
+            self._rtss_game = None
+        return target, mode
+
+    def _output(self, now):
+        target, mode = self._output_target()
+        layout = self.cfg.layout_for(target.exe)
         text = None if (self.hidden or not self.enabled) else self.text
         if target.exe in self.cfg.not_games:
             text = None
@@ -481,6 +513,8 @@ class Engine:
                 status = self._rtss.show(text, layout, target)
                 self._rtss_time = now
                 self._rtss_key = key if status == OutputStatus.OK else None
+                if status == OutputStatus.OK:
+                    self._notified &= {errors.WINDOW_FAILED}  # only the RTSS errors are over
                 if status != OutputStatus.BUSY:
                     self._set_status(errors.rtss_message(status))
         else:

@@ -17,6 +17,8 @@ if win32.IS_WINDOWS:
     user32.GetForegroundWindow.restype = wt.HWND
     user32.GetWindowThreadProcessId.argtypes = [wt.HWND, ctypes.POINTER(wt.DWORD)]
     user32.GetWindowThreadProcessId.restype = wt.DWORD
+    user32.IsWindowVisible.argtypes = [wt.HWND]
+    user32.IsIconic.argtypes = [wt.HWND]
     user32.GetClientRect.argtypes = [wt.HWND, ctypes.POINTER(wt.RECT)]
     user32.ClientToScreen.argtypes = [wt.HWND, ctypes.POINTER(wt.POINT)]
     user32.MonitorFromWindow.argtypes = [wt.HWND, wt.DWORD]
@@ -102,6 +104,12 @@ def exclusive_fullscreen():
     except (AttributeError, OSError):
         return False
     return state.value == QUNS_RUNNING_D3D_FULL_SCREEN
+
+
+def on_screen(hwnd):
+    """The window still exists and is neither hidden nor minimized."""
+    return bool(win32.IS_WINDOWS and hwnd and user32.IsWindowVisible(hwnd)
+                and not user32.IsIconic(hwnd))
 
 
 def covers(window_rect, monitor_rect):

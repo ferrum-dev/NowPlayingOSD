@@ -101,7 +101,9 @@ not_games = photoshop.exe              ; never show over these apps (also in the
 
 `auto` picks the mode from how the game runs: the safe window in borderless and windowed mode, RTSS in exclusive fullscreen and for games in `rtss_for`. `window_for` keeps a game in the safe window even if it is in `rtss_for`. In exclusive fullscreen no window is visible, so RTSS is used there whatever the lists say (and has to be running).
 
-The second line of the tray menu says where the text goes over the last game and why, or why it is hidden. The log has the same line.
+An RTSS game in `auto` keeps its text while you use another app, as long as the game's window isn't minimized.
+
+The second line of the tray menu says where the text goes over the last app you used and why, or why it is hidden. The log has the same line.
 
 ### What the text shows over
 

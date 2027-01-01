@@ -2,6 +2,12 @@
 
 ## [Unreleased]
 
+### Fixed
+- The tray line about where the text goes named the previous game when the current app wasn't recognized as a game.
+- After leaving a game, that line could give a wrong reason: it mixed the game with the RTSS status of the desktop.
+- `mode = auto`: "RTSS is not running" popped up again on every return to an RTSS game. Now it shows once, until RTSS works again.
+- `mode = auto`: the text in an RTSS game disappeared when another app was clicked, even with the game still on screen.
+
 ## [0.1.9] — 2027-01-01
 
 ### Added

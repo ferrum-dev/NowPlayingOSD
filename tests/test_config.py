@@ -311,7 +311,8 @@ def _output_engine(path, exe, is_game=True, exclusive=False):
     eng.target = Target(exe=exe, is_game=is_game, exclusive=exclusive)
     eng.text, eng.hidden, eng.enabled, eng.mode = "Song", False, True, None
     eng.status, eng.listeners, eng.last_game = "", [], ""
-    eng.last_target = eng._described = eng._described_log = None
+    eng.last_target = eng._described = eng._described_log = eng._rtss_game = None
+    eng.last_status, eng._notified = "", set()
     eng.notify = lambda _text: None
     eng._window, eng._rtss = _StubOutput(), _StubOutput()
     eng._rtss.show = lambda text, *_a: (setattr(eng._rtss, "shown", text), OutputStatus.OK)[1]
@@ -360,6 +361,85 @@ def test_not_games_in_exclusive_fullscreen(tmp_path):
     eng._output(1.0)
     assert eng.mode == "rtss"
     assert eng._rtss.shown is None
+
+
+def _auto_engine(tmp_path, monkeypatch, on_screen):
+    """An engine in auto mode in old.exe (rtss_for); go(target) brings another app to front."""
+    from nowplaying_osd import game_detect
+    from nowplaying_osd.players.base import Track
+    path = str(tmp_path / "config.ini")
+    with open(path, "w", encoding="utf-8") as f:
+        f.write(C.DEFAULT_INI.replace("mode = window\n", "mode = auto\n")
+                .replace("rtss_for =", "rtss_for = old.exe"))
+    monkeypatch.setattr(game_detect, "on_screen", lambda _hwnd: on_screen["now"])
+    eng = _output_engine(path, "old.exe")
+    assert eng.cfg.output_mode == "auto"
+    eng.track = Track("Song")
+    eng.notes, clock = [], {"now": 0.0}
+    eng.notify = eng.notes.append
+
+    def go(target):
+        clock["now"] += 10
+        eng.target = target
+        eng._note_game()
+        eng._output(clock["now"])
+        eng._note_output()
+        return eng.describe()
+    return eng, go
+
+
+def test_auto_keeps_rtss_text_while_the_game_is_on_screen(tmp_path, monkeypatch):
+    from nowplaying_osd.outputs.base import Target
+    on_screen = {"now": True}
+    eng, go = _auto_engine(tmp_path, monkeypatch, on_screen)
+    game = Target(exe="old.exe", is_game=True, rtss_attached=True, hwnd=1)
+    go(game)
+    assert eng._rtss.shown == "Song"
+    assert go(Target(exe="chrome.exe")) == "chrome.exe: hidden, not a game"
+    assert eng._rtss.shown == "Song" and eng._window.shown is None
+    on_screen["now"] = False  # minimized or closed
+    go(Target(exe="chrome.exe"))
+    assert eng._rtss.shown is None and eng._window.shown is None
+    go(game)
+    go(Target(exe="new.exe", is_game=True))  # a window game takes the text over
+    assert eng._rtss.shown is None and eng._window.shown == "Song"
+
+
+def test_rtss_error_is_notified_once_until_rtss_works(tmp_path, monkeypatch):
+    from nowplaying_osd.outputs.base import OutputStatus, Target
+    eng, go = _auto_engine(tmp_path, monkeypatch, {"now": False})
+    result = {"status": OutputStatus.NOT_RUNNING}
+    eng._rtss.show = lambda *_a: result["status"]
+    game = Target(exe="old.exe", is_game=True, rtss_attached=True, hwnd=1)
+    for _ in range(3):
+        assert "see the message" in go(game)
+        assert "see the message" in go(Target())  # the desktop: still about the game
+    assert len(eng.notes) == 1
+    result["status"] = OutputStatus.OK
+    assert go(game) == "old.exe: RTSS (listed in rtss_for)"
+    result["status"] = OutputStatus.NOT_RUNNING
+    go(game)
+    assert len(eng.notes) == 2
+
+
+def test_describe_ignores_the_other_outputs_error(tmp_path, monkeypatch):
+    """RTSS is down, but the last game uses the window: the desktop's error isn't about it."""
+    from nowplaying_osd.outputs.base import OutputStatus, Target
+    eng, go = _auto_engine(tmp_path, monkeypatch, {"now": False})
+    eng.cfg = C.parse("[output]\nmode = rtss\n[game:g.exe]\nmode = window\n")
+    eng._rtss.show = lambda *_a: OutputStatus.NOT_RUNNING
+    said = go(Target(exe="g.exe", is_game=True))
+    assert "safe window" in said
+    assert go(Target()) == said
+    assert eng.status  # the error itself is still there
+
+
+def test_describe_names_an_app_that_is_not_recognized(tmp_path, monkeypatch):
+    from nowplaying_osd.outputs.base import Target
+    _eng, go = _auto_engine(tmp_path, monkeypatch, {"now": False})
+    go(Target(exe="a.exe", is_game=True))
+    assert go(Target(exe="b.exe")) == "b.exe: hidden, not a game"
+    assert go(Target()) == "b.exe: hidden, not a game"  # the taskbar, on the way to the tray
 
 
 def test_last_game_survives_leaving_the_game(tmp_path):
