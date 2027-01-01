@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [0.1.10] — 2027-01-02
+
 ### Fixed
 - The tray line about where the text goes named the previous game when the current app wasn't recognized as a game.
 - After leaving a game, that line could give a wrong reason: it mixed the game with the RTSS status of the desktop.
@@ -120,7 +122,8 @@ First version of the project (from the `now_playing_osd.py` draft).
 - Only part of the OSD entry was released on exit.
 - `tasklist` replaced with `CreateToolhelp32Snapshot` (faster, no child processes).
 
-[Unreleased]: https://github.com/ferrum-dev/NowPlayingOSD/compare/v0.1.9...HEAD
+[Unreleased]: https://github.com/ferrum-dev/NowPlayingOSD/compare/v0.1.10...HEAD
+[0.1.10]: https://github.com/ferrum-dev/NowPlayingOSD/compare/v0.1.9...v0.1.10
 [0.1.9]: https://github.com/ferrum-dev/NowPlayingOSD/compare/v0.1.8...v0.1.9
 [0.1.8]: https://github.com/ferrum-dev/NowPlayingOSD/compare/v0.1.7...v0.1.8
 [0.1.7]: https://github.com/ferrum-dev/NowPlayingOSD/compare/v0.1.6...v0.1.7
