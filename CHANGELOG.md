@@ -2,6 +2,14 @@
 
 ## [Unreleased]
 
+## [0.1.9] — 2027-01-01
+
+### Added
+- The tray menu and the log say where the text goes over the game and why, or why it is hidden: paused, not a game, `not_games`, RTSS not attached, and so on.
+
+### Changed
+- `mode = auto` now picks the mode from how the game runs: the safe window in borderless and windowed mode, RTSS in exclusive fullscreen and for games in `rtss_for`. Before, it sent every game missing from `window_for` to RTSS, and in some games the text didn't show. To keep a game in RTSS, add it to `rtss_for`.
+
 ## [0.1.8] — 2026-12-23
 
 ### Fixed
@@ -106,7 +114,8 @@ First version of the project (from the `now_playing_osd.py` draft).
 - Only part of the OSD entry was released on exit.
 - `tasklist` replaced with `CreateToolhelp32Snapshot` (faster, no child processes).
 
-[Unreleased]: https://github.com/ferrum-dev/NowPlayingOSD/compare/v0.1.8...HEAD
+[Unreleased]: https://github.com/ferrum-dev/NowPlayingOSD/compare/v0.1.9...HEAD
+[0.1.9]: https://github.com/ferrum-dev/NowPlayingOSD/compare/v0.1.8...v0.1.9
 [0.1.8]: https://github.com/ferrum-dev/NowPlayingOSD/compare/v0.1.7...v0.1.8
 [0.1.7]: https://github.com/ferrum-dev/NowPlayingOSD/compare/v0.1.6...v0.1.7
 [0.1.6]: https://github.com/ferrum-dev/NowPlayingOSD/compare/v0.1.5...v0.1.6

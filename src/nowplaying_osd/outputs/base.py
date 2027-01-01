@@ -20,6 +20,7 @@ class Target:
     dpi: int = 96
     is_game: bool = False  # show the safe window over this app
     exclusive: bool = False  # exclusive Direct3D fullscreen: window not visible, RTSS needed
+    rtss_attached: bool = False  # RTSS found a 3D API in this process, so it can draw there
 
 
 class OutputStatus:

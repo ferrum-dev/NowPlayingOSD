@@ -53,6 +53,31 @@ def format_track(cfg, track, now=None):
     return "\n".join(lines) or None
 
 
+def describe_output(cfg, target, text, track, enabled=True, hidden=False, status=""):
+    """Where the text goes over this app and why, or why it isn't shown (tray menu, log)."""
+    exe = target.exe or "desktop"
+    if not enabled:
+        return "Hidden: Show is off in the tray menu"
+    if hidden:
+        return "Hidden with the hotkey"
+    if target.exe in cfg.not_games:
+        return "%s: hidden, listed in not_games" % exe
+    if text is None:
+        if track is not None and track.paused:
+            return "Hidden: the song is paused"
+        return "Hidden: nothing playing"
+    mode, why = cfg.choose_mode(target.exe, target.exclusive)
+    if status:
+        return "%s: not shown, see the message in the tray (%s)" % (exe, mode)
+    if mode == "rtss":
+        if not target.rtss_attached:
+            return "%s: not shown, RTSS is not attached to it (%s)" % (exe, why)
+        return "%s: RTSS (%s)" % (exe, why)
+    if not target.is_game:
+        return "%s: hidden, not a game" % exe
+    return "%s: safe window (%s)" % (exe, why)
+
+
 def choose_track(results):
     """From the player results (in [general] players order): the first playing one, or if none
     is playing, the first paused one. So a paused AIMP doesn't block a playing Quod Libet."""
@@ -202,6 +227,9 @@ class Engine:
         self._config_mtime = self._mtime()
         self._last_errors = {}
         self._last_played = (None, None)  # (player name, its last track)
+        self.last_target = None  # the last game's Target, for describe()
+        self._described = None  # what describe() last said
+        self._described_log = None  # the last of those logged
         self.last_game = ""  # for the tray item: an open menu takes the foreground from the game
         self.listeners = []  # called when the track/status changes (to update the tray)
         self.text_listeners = []  # called when only the text changed (the tray tooltip)
@@ -372,7 +400,25 @@ class Engine:
             self._note_game()
         return self.target
 
+    def describe(self):
+        """describe_output for the last game: an open tray menu takes the foreground from it."""
+        return describe_output(self.cfg, self.last_target or self.target, self.text, self.track,
+                               self.enabled, self.hidden, self.status)
+
+    def _note_output(self):
+        """Logs the reason the text is or isn't shown, and updates it in the tray menu."""
+        text = self.describe()
+        if text != self._described:
+            self._described = text
+            # with no text, the "now playing" line already says why
+            if self.text is not None and text != self._described_log:
+                self._described_log = text
+                log.info("output: %s", text)
+            self._fire()
+
     def _note_game(self):
+        if self.target.is_game:
+            self.last_target = self.target
         if self.target.is_game and self.target.exe != self.last_game:
             self.last_game = self.target.exe
             self._fire()
@@ -403,9 +449,7 @@ class Engine:
     def _output(self, now):
         target = self.target
         layout = self.current_layout()
-        mode = self.cfg.mode_for(target.exe)
-        if mode == "window" and target.exclusive:
-            mode = "rtss"  # the window isn't visible over exclusive fullscreen
+        mode, _why = self.cfg.choose_mode(target.exe, target.exclusive)
         text = None if (self.hidden or not self.enabled) else self.text
         if target.exe in self.cfg.not_games:
             text = None
@@ -489,7 +533,8 @@ class Engine:
         text = format_track(self.cfg, track, now)
         new_track = track != self.track or (text is None) != (self.text is None)
         if new_track:
-            log.info("now playing: %s", text.replace("\n", " | ") if text else "(nothing)")
+            log.info("now playing: %s", text.replace("\n", " | ") if text else
+                     "(paused, hidden)" if track is not None and track.paused else "(nothing)")
         self.text, self.track = text, track
         if new_track or self._refire:
             self._refire = False
@@ -497,6 +542,7 @@ class Engine:
         elif text != self._title_text and now - self._title_time >= TITLE_REFRESH:
             self._fire(self.text_listeners)  # just the tooltip, e.g. the running time
         self._output(now)
+        self._note_output()
 
     def run(self):
         log.info("%s %s started, config: %s", APP_TITLE, __version__, self.cfg.path)
@@ -713,6 +759,7 @@ class Tray:
         return M(
             Item(lambda _i: (e.text or "nothing playing").replace("\n", " — ")[:60], None,
                  enabled=False),
+            Item(lambda _i: e.describe()[:90], None, enabled=False),
             M.SEPARATOR,
             Item("Show", lambda: put(("set_enabled", not e.enabled)),
                  checked=lambda _i: e.enabled, default=True),
@@ -724,7 +771,7 @@ class Tray:
                      checked=lambda _i: bool(e._window and e._window.drag_mode)),
             )),
             Item("Output mode", M(
-                mode_item("auto", "Auto (by game list)"),
+                mode_item("auto", "Auto (window, RTSS in exclusive fullscreen)"),
                 mode_item("rtss", "RTSS"),
                 mode_item("window", "Safe window"),
             )),

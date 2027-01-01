@@ -168,4 +168,5 @@ def foreground(own_pid=None, monitor_choice="game", rtss_3d_pids=frozenset(), kn
     game = looks_like_game(exe, covers(wrect, own_mon), pid.value in rtss_3d_pids, known)
     return Target(exe=exe, exe_path=exe_path, hwnd=hwnd or 0, client_w=cw, client_h=ch,
                   monitor=area, dpi=dpi, is_game=game,
-                  exclusive=bool(exe) and exclusive_fullscreen())
+                  exclusive=bool(exe) and exclusive_fullscreen(),
+                  rtss_attached=pid.value in rtss_3d_pids)

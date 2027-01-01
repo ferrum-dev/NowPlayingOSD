@@ -59,7 +59,7 @@ offset_y = 5%
 mode = window
 """)
     assert cfg.mode_for("VALORANT.exe") == "window"
-    assert cfg.mode_for("eldenring.exe") == "rtss"
+    assert cfg.mode_for("eldenring.exe") == "window"
     assert cfg.mode_for("foo.exe") == "window"
     lay = cfg.layout_for("eldenring.exe")
     assert lay.position == "bottom-left"
@@ -214,6 +214,49 @@ mode = rtss
     assert cfg.mode_for("other.exe") == "rtss"
 
 
+def test_auto_picks_the_mode_from_the_display_mode():
+    cfg = C.parse("""
+[output]
+mode = auto
+rtss_for = old.exe, both.exe
+window_for = both.exe
+
+[game:pinned.exe]
+mode = rtss
+""")
+    assert cfg.choose_mode("RocketLeague.exe") == ("window", "auto: not exclusive fullscreen")
+    assert cfg.choose_mode("RocketLeague.exe", exclusive=True) == ("rtss",
+                                                                   "exclusive fullscreen")
+    assert cfg.choose_mode("old.exe") == ("rtss", "listed in rtss_for")
+    assert cfg.choose_mode("both.exe") == ("window", "listed in window_for")
+    assert cfg.choose_mode("both.exe", exclusive=True)[0] == "rtss"
+    assert cfg.choose_mode("pinned.exe") == ("rtss", "set in [game:pinned.exe]")
+
+
+def test_describe_output_says_why():
+    from nowplaying_osd.app import describe_output
+    from nowplaying_osd.outputs.base import Target
+    from nowplaying_osd.players.base import Track
+    cfg = C.parse("[output]\nmode = auto\nnot_games = tool.exe\n")
+    game = Target(exe="g.exe", is_game=True)
+    track = Track(title="Song")
+
+    def say(target=game, text="Song", track=track, **kw):
+        return describe_output(cfg, target, text, track, **kw)
+
+    assert say() == "g.exe: safe window (auto: not exclusive fullscreen)"
+    full = replace(game, exclusive=True)
+    assert "RTSS is not attached" in say(full)
+    assert say(replace(full, rtss_attached=True)) == "g.exe: RTSS (exclusive fullscreen)"
+    assert "not a game" in say(replace(game, is_game=False))
+    assert "not_games" in say(Target(exe="tool.exe", is_game=True))
+    assert "paused" in say(text=None, track=replace(track, state="paused"))
+    assert "nothing playing" in say(text=None, track=None)
+    assert "hotkey" in say(hidden=True)
+    assert "Show is off" in say(enabled=False)
+    assert "not shown" in say(full, status="RTSS is not running")
+
+
 def test_hide_paused_browser_option():
     assert C.parse("").hide_paused_browser is True
     assert C.parse("[general]\nhide_paused_browser = no\n").hide_paused_browser is False
@@ -268,6 +311,7 @@ def _output_engine(path, exe, is_game=True, exclusive=False):
     eng.target = Target(exe=exe, is_game=is_game, exclusive=exclusive)
     eng.text, eng.hidden, eng.enabled, eng.mode = "Song", False, True, None
     eng.status, eng.listeners, eng.last_game = "", [], ""
+    eng.last_target = eng._described = eng._described_log = None
     eng.notify = lambda _text: None
     eng._window, eng._rtss = _StubOutput(), _StubOutput()
     eng._rtss.show = lambda text, *_a: (setattr(eng._rtss, "shown", text), OutputStatus.OK)[1]
@@ -513,7 +557,7 @@ def test_tray_tooltip_follows_running_time_and_config_reload(tmp_path, monkeypat
     clock = {"now": 100.0}
     monkeypatch.setattr(app.time, "monotonic", lambda: clock["now"])
     track = Track("Song", position=0.0, measured=100.0)
-    for name in ("_handle_actions", "_check_config", "_detect", "_output"):
+    for name in ("_handle_actions", "_check_config", "_detect", "_output", "_note_output"):
         monkeypatch.setattr(eng, name, lambda *_a: None)
     monkeypatch.setattr(eng, "_poll", lambda _now: track)
 

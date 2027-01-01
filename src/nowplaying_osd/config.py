@@ -60,11 +60,12 @@ log_level = INFO
 ;          visible in borderless and windowed mode (default);
 ; rtss   - RivaTuner overlay: visible in exclusive fullscreen too,
 ;          but RTSS draws no Cyrillic, so it is transliterated;
-; auto   - window for games in window_for, rtss for the rest.
+; auto   - picked for each game: window in borderless and windowed mode,
+;          rtss in exclusive fullscreen and for games in rtss_for.
 mode = window
-; For mode = window: games that need RTSS (for example, exclusive fullscreen only)
+; For mode = window and auto: games that always go through RTSS
 rtss_for =
-; For mode = auto: games that need the safe window
+; For mode = auto: games kept in the safe window (wins over rtss_for)
 window_for =
 ; Apps to never show over, even if they look like a game.
 ; Overrides every other setting. Example: not_games = photoshop.exe, oldgame.exe
@@ -240,17 +241,29 @@ class Config:
             return self.layout
         return _parse_layout(game.layout_keys, base=self.layout, where="[game:%s]" % game.exe)
 
-    def mode_for(self, exe):
-        """rtss or window for this game."""
+    def choose_mode(self, exe, exclusive=False):
+        """(rtss or window, why) for this game.
+
+        exclusive: the game is in exclusive fullscreen now, no window is visible over it."""
         exe = (exe or "").lower()
         game = self.games.get(exe)
         if game and game.mode in ("rtss", "window"):
-            return game.mode
-        if self.output_mode == "auto":
-            return "window" if exe in self.window_for else "rtss"
-        if self.output_mode == "window" and exe in self.rtss_for:
-            return "rtss"
-        return self.output_mode
+            mode, why = game.mode, "set in [game:%s]" % exe
+        elif self.output_mode == "auto" and exe in self.window_for:
+            mode, why = "window", "listed in window_for"
+        elif self.output_mode != "rtss" and exe in self.rtss_for:
+            mode, why = "rtss", "listed in rtss_for"
+        elif self.output_mode == "auto":
+            mode, why = "window", "auto: not exclusive fullscreen"
+        else:
+            mode, why = self.output_mode, "mode = %s" % self.output_mode
+        if mode == "window" and exclusive:
+            return "rtss", "exclusive fullscreen"
+        return mode, why
+
+    def mode_for(self, exe):
+        """rtss or window for this game when it isn't in exclusive fullscreen."""
+        return self.choose_mode(exe)[0]
 
 
 # ---------- parsing ----------

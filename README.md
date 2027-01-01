@@ -88,8 +88,8 @@ text_mode = translit                   ; translit | native: Cyrillic in RTSS
 
 [output]
 mode = window                          ; window | rtss | auto
-rtss_for = oldgame.exe                 ; for window: games that need RTSS (exclusive fullscreen)
-window_for =                           ; for auto: games that need the safe window
+rtss_for = oldgame.exe                 ; for window and auto: games that always use RTSS
+window_for =                           ; for auto: games kept in the safe window
 not_games = photoshop.exe              ; never show over these apps (also in the tray menu)
 ```
 
@@ -99,7 +99,9 @@ not_games = photoshop.exe              ; never show over these apps (also in the
 - **Quod Libet** with the Now Playing Export plugin: position and length; without the plugin: length only (the `current` file doesn't tell when playback paused).
 - **Media flyout (SMTC)**: whatever the app reports. Verified: YouTube in Firefox reports both. Apps that report nothing get no time.
 
-`auto` sends everything to RTSS except games in `window_for` and sections with `mode = window`. In those RTSS games Cyrillic is transliterated, and without RTSS running no text appears. `window` usually fits better.
+`auto` picks the mode from how the game runs: the safe window in borderless and windowed mode, RTSS in exclusive fullscreen and for games in `rtss_for`. `window_for` keeps a game in the safe window even if it is in `rtss_for`. In exclusive fullscreen no window is visible, so RTSS is used there whatever the lists say (and has to be running).
+
+The second line of the tray menu says where the text goes over the last game and why, or why it is hidden. The log has the same line.
 
 ### What the text shows over
 
@@ -201,9 +203,9 @@ The app itself **injects nothing and never touches game memory**. It only writes
 
 ## FAQ
 
-- **"RTSS is not running"**: the current game goes through RTSS (exclusive fullscreen, `rtss_for`, mode `rtss` or `auto`). Start RTSS and the app reconnects automatically.
+- **"RTSS is not running"**: the current game goes through RTSS (exclusive fullscreen, `rtss_for` or mode `rtss`). Start RTSS and the app reconnects automatically.
 - **"Unsupported RTSS version"**: the RTSS shared memory is older than v2.0. Update RivaTuner Statistics Server.
-- **No text in game**: hover over the tray icon to see what was read. In window mode, the game must be recognized (see "What the text shows over"), not listed in `not_games`, and not in exclusive fullscreen. In RTSS mode, check that **Show On-Screen Display** is on and that the game isn't set to detection level None. RTSS attaches a few seconds after the game starts. If even the RTSS FPS counter is missing in one game, remove Windows XP compatibility mode from its exe.
+- **No text in game**: the second line of the tray menu names the reason. Hover over the tray icon to see what was read. In window mode, the game must be recognized (see "What the text shows over"), not listed in `not_games`, and not in exclusive fullscreen. In RTSS mode, check that **Show On-Screen Display** is on and that the game isn't set to detection level None. RTSS attaches a few seconds after the game starts. If even the RTSS FPS counter is missing in one game, remove Windows XP compatibility mode from its exe.
 - **Text shows twice with Lossless Scaling**: with DXGI capture, Lossless Scaling captures the screen together with the safe window and draws a second, scaled copy. While its scaling window is over the game, the app puts the safe window right under it, so only the copy in the scaled frame is seen. The capture API is read from the Lossless Scaling profile for the game's exe (or the Default profile); with WGC only the game window is captured, and the safe window stays on top. In RTSS mode RTSS draws in both the game and Lossless Scaling; to keep one copy, set **Application detection level = None** for one of them in RTSS.
 - **Text shows over an app that isn't a game**: tray menu → **Don't show over `name.exe`**.
 - **Resource use**: in testing, under 1% of one CPU core with AIMP, Quod Libet and RTSS in a game. Private memory is about 33 MB and did not keep growing over 4 hours.
